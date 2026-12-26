@@ -20,7 +20,7 @@ Editar el texto y los tiempos de una pista, deshacer, guardar y corregir desfase
 
 ## Tareas y comprobación
 
-Comprobado a mano en Linux, en desarrollo. **Las pruebas automáticas de esta entrega están PENDIENTES**, incluidas las de los criterios CA.
+Comprobado a mano en Linux, en desarrollo. Las filas con e2e se comprueban en `tests/e2e/subtitulos.spec.ts`; el resto de pruebas automáticas, incluidas las unitarias, sigue pendiente.
 
 | Requisito | Tarea | Cómo se comprueba |
 |---|---|---|
@@ -31,15 +31,17 @@ Comprobado a mano en Linux, en desarrollo. **Las pruebas automáticas de esta en
 | RF-24 | Búsqueda en las pistas visibles | Manual. Automática: PENDIENTE |
 | RF-25 | Historial independiente por pista, también del texto (`core/history.ts`) | Manual. Automática: PENDIENTE |
 | RF-26 | Inicio nunca negativo, final posterior al inicio, solapes avisados | Manual. Unitaria: PENDIENTE |
-| RF-30, RF-31 | Ajustes y alcances (`core/cues.ts`) | CA-31a, CA-31b y CA-31c. Automática: PENDIENTE |
+| RF-30, RF-31 | Ajustes y alcances (`core/cues.ts`) | CA-31a, CA-31b y CA-31c. e2e: `subtitulos.spec.ts` |
 | RF-32 | Se mueven inicio y final; duraciones y separaciones se conservan; la otra pista no cambia | Manual. Unitaria: PENDIENTE |
-| RF-33 | Orden por inicio y renumeración | CA-33. Automática: PENDIENTE |
+| RF-33 | Orden por inicio y renumeración | CA-33. e2e: `subtitulos.spec.ts` |
 | RF-34 | «Empieza ahora» con el alcance activo | Manual. Automática: PENDIENTE |
-| RF-35 | «Dos puntos» con escala proporcional | CA-35. Automática: PENDIENTE |
-| RF-32 (límite a 0) | Si un desplazamiento llevaría una frase por debajo de 0, el grupo se mueve hasta 0 y se avisa (D-04) | CA-32. Automática: PENDIENTE |
-| RF-50, RF-51 | Guardar con escritura atómica; Guardar como… (`electron/subtitle-files.ts`) | Manual. Automática: PENDIENTE |
-| RF-52 | Indicador de cambios y diálogo al cerrar o cambiar (`unsaved-dialog.ts`) | Manual. Automática: PENDIENTE |
-| RF-53 | Recuperación tras cierre inesperado (`recovery-dialog.ts`) | Manual. Automática: PENDIENTE |
+| RF-35 | «Dos puntos» con escala proporcional | CA-35. e2e: `subtitulos.spec.ts` |
+| RF-36 | «Convertir velocidad…» con vista previa y aviso de frases tras el final (`core/cues.ts`, `speed-dialog.ts`) | CA-36 y caso real. e2e: `subtitulos.spec.ts` |
+| RF-37 | «Las dos pistas», con límite a 0 conjunto y deshacer enlazado (`core/cues.ts`, `subtitle-store.ts`) | CA-37 y caso real. e2e: `subtitulos.spec.ts` |
+| RF-32 (límite a 0) | Si un desplazamiento llevaría una frase por debajo de 0, el grupo se mueve hasta 0 y se avisa (D-04) | CA-32. e2e: `subtitulos.spec.ts` |
+| RF-50, RF-51 | Guardar con escritura atómica; Guardar como… (`electron/subtitle-files.ts`) | Manual. e2e: `subtitulos.spec.ts` |
+| RF-52 | Indicador de cambios y diálogo al cerrar o cambiar (`unsaved-dialog.ts`) | Manual. e2e: `subtitulos.spec.ts` |
+| RF-53 | Recuperación tras cierre inesperado (`recovery-dialog.ts`) | Manual. e2e: `subtitulos.spec.ts` |
 | RF-71 | Atajos de guardar, deshacer y rehacer; no actúan al escribir en un campo | Manual. Automática: PENDIENTE |
 
 Criterios de aceptación (de la especificación):
@@ -53,4 +55,8 @@ Criterios de aceptación (de la especificación):
 | CA-33 | Inicios en 10, 15 y 20 s | Se mueve la primera +7 s con «solo esta» | El orden pasa a 15, 17 y 20 s, renumerado |
 | CA-35 | Inicios en 10, 20 y 30 s | Con «dos puntos», la segunda pasa a 21 s | 10, 21 y 32 s |
 
-Criterio de cierre (de la especificación): se cumplen los criterios CA. Esas comprobaciones automáticas están PENDIENTES.
+Criterio de cierre (de la especificación): se cumplen los criterios CA. Comprobado con e2e.
+
+## Estado al 26 de diciembre de 2026
+
+Caso real con «Las dos pistas» y «De 25 a 23,976 fps» (SRT EN de 702 frases y ES de 649, hechos para 25 fps): error máximo de 0,5 ms frente al cálculo; textos, CRLF y codificación conservados; copia del original idéntica; un deshacer y rehacer en las dos pistas; al reabrir vuelve todo. Las 36 e2e de `subtitulos.spec.ts` pasan en desarrollo, en pantalla virtual.

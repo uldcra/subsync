@@ -16,14 +16,18 @@ Dos pistas visibles a la vez, pistas incluidas en el vídeo y recuerdo de cada v
 
 ## Tareas y comprobación
 
-Comprobado a mano en Linux, en desarrollo. **Las pruebas automáticas de esta entrega están PENDIENTES**, incluidas las de la identidad del vídeo.
+Comprobado a mano en Linux, en desarrollo. Las filas con e2e se comprueban en `tests/e2e/subtitulos.spec.ts`; el resto de pruebas automáticas, incluidas las unitarias, sigue pendiente.
 
 | Requisito | Tarea | Cómo se comprueba |
 |---|---|---|
-| RF-13 | Listar pistas internas; texto y imagen; exportar una interna (`electron/matroska.ts`, `electron/ipc-subtitles.ts`) | Manual, con `tests/fixtures/generated/prueba.mkv`. Automática: PENDIENTE |
-| RF-14 | Dos pistas visibles, sin repetir una pista | Manual. Automática: PENDIENTE |
-| RF-15 | Posiciones arriba y abajo con intercambio | Manual. Automática: PENDIENTE |
-| RF-18 | Recuperar por vídeo las pistas externas, posición, color y audio; «Localizar…» (`electron/storage.ts`, `electron/video-tracker.ts`) | Manual, reabriendo el vídeo con un SRT movido. Automática: PENDIENTE |
+| RF-13 | Listar pistas internas; texto y imagen; exportar una interna (`electron/matroska.ts`, `electron/ipc-subtitles.ts`) | Manual, con `tests/fixtures/generated/prueba.mkv`. e2e: `subtitulos.spec.ts` |
+| RF-14 | Dos pistas visibles, sin repetir una pista | Manual. e2e: `subtitulos.spec.ts` |
+| RF-15 | Posiciones arriba y abajo con intercambio | Manual. e2e: `subtitulos.spec.ts` |
+| RF-18 | Recuperar por vídeo las pistas externas, posición, color y audio; «Localizar…» (`electron/storage.ts`, `electron/video-tracker.ts`) | Manual, reabriendo el vídeo con un SRT movido. e2e: `subtitulos.spec.ts` |
 | RF-64 | Identidad por tamaño, duración y huella parcial (`electron/video-id.ts`) | Manual, renombrando el vídeo. Unitaria: PENDIENTE |
 
-Criterio de cierre (de la especificación): se editan dos pistas sin afectarse y se exporta una interna. Esas comprobaciones automáticas están PENDIENTES.
+Criterio de cierre (de la especificación): se editan dos pistas sin afectarse y se exporta una interna. Comprobado con e2e.
+
+## Estado al 26 de diciembre de 2026
+
+Caso real con dos pistas (SRT EN y ES) de un vídeo de 42:41: error máximo de 0,5 ms frente al cálculo; textos, CRLF y codificación conservados; al reabrir vuelve todo. Las 36 e2e de `subtitulos.spec.ts` pasan en desarrollo, en pantalla virtual.

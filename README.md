@@ -8,9 +8,11 @@ Objetivo de la especificación: abrir un vídeo local, reproducirlo sin pistas, 
 
 El proyecto va por entregas (carpeta `specs/entregas/`):
 
-- **Entrega 0, prueba del motor: en curso.** Hay código del motor en `electron/engine/` y un laboratorio (`npm run motor`). Los resultados de M-1 a M-5 en Linux están sin registrar en [pruebas-motor](specs/pruebas-motor.md). Windows y macOS no se han probado.
-- **Entregas 1 a 6: implementadas y comprobadas a mano en Linux, en desarrollo.** Son el reproductor, una pista SRT, el editor y desfases, la línea de tiempo, dos pistas con las internas del vídeo, y el vocabulario. Las pruebas automáticas de las entregas 2 a 6 están pendientes. Las e2e del motor y del reproductor pasan en desarrollo (15 de 15, 26 de diciembre de 2026). Las unitarias que ya existían no se han vuelto a ejecutar.
-- **Entrega 7, cierre: pendiente.** Windows, macOS y el empaquetado para los tres sistemas están pendientes.
+Estado al 26 de diciembre de 2026 (Ubuntu 26.04, KDE Wayland):
+
+- **Entrega 0, prueba del motor: en curso.** M-1, M-2 y M-3 están comprobados en Linux. M-4 (empaquetada) funciona en las pruebas e2e, pero **no cumple** el criterio de la entrega 0: en Ubuntu 24.04 o posterior el AppImage corre sin el sandbox de Chromium. M-5 sigue pendiente. Windows y macOS no se han probado. Ver [pruebas-motor](specs/pruebas-motor.md).
+- **Entregas 1 a 6: implementadas y comprobadas a mano en Linux, en desarrollo.** Son el reproductor, una pista SRT, el editor y desfases, la línea de tiempo, dos pistas con las internas del vídeo, y el vocabulario. Hay 51 e2e: 47 de `subtitulos.spec.ts` y `reproductor.spec.ts` pasan en pantalla virtual, y las mismas 47 pasan contra `release/linux-unpacked/subsync`. Las 4 de `motor.spec.ts` pasan en pantalla real, porque en la virtual el vídeo sale negro. Cada tabla de `specs/entregas/` dice qué requisitos cubren. Las unitarias que ya existían no se han vuelto a ejecutar, y las nuevas no se han escrito: esperan la revisión del usuario.
+- **Entrega 7, cierre: en curso.** Hay un caso real de 42:41 comprobado (ver [entrega 7](specs/entregas/7-cierre.md)). Quedan pendientes Windows, macOS, el empaquetado para esos sistemas, la licencia de la app y el problema del sandbox.
 
 Cada entrega y lo que comprueba está en `specs/entregas/`.
 
@@ -52,6 +54,15 @@ Cada entrega y lo que comprueba está en `specs/entregas/`.
    npm run motor        # el laboratorio de la entrega 0
    ```
 
+### Sandbox en Ubuntu 24.04 o posterior
+
+Ubuntu 24.04 o posterior restringe los espacios de nombres de usuario sin privilegios (`kernel.apparmor_restrict_unprivileged_userns=1`). Desde dónde se arranca cambia el resultado:
+
+- **Terminal del sistema (fuera de VS Code):** `npm start`, `electron .` y `release/linux-unpacked/subsync` no arrancan: «The SUID sandbox helper binary was found, but is not configured correctly». El AppImage sí arranca, pero su lanzador AppRun añade `--no-sandbox`, así que corre sin el sandbox de Chromium.
+- **Terminal de VS Code (instalado como snap):** `npm start` y `release/linux-unpacked/subsync` arrancan con sandbox. El AppImage no arranca por FUSE.
+
+Por eso el motor no cumple M-4 todavía. La salida no está decidida; una opción es un paquete `.deb`, que instala un perfil de AppArmor.
+
 Para Windows y macOS, ver [pruebas-motor](specs/pruebas-motor.md): los pasos no están verificados.
 
 ## Comandos
@@ -72,7 +83,7 @@ Todos están en `package.json`.
 | `npm test` | `typecheck`, después `vitest run -c vitest.node.config.ts` (pruebas de `tests/unit/`) y `ng test --watch=false` (pruebas de `src/app/`). |
 | `npm run e2e` | `build` y después `playwright test`, con `playwright.config.ts` (`tests/e2e/`). |
 | `npm run package` | `build` y después `electron-builder` con `electron-builder.yml`. |
-| `npm run e2e:package` | `package` y después `playwright test reproductor` contra `release/linux-unpacked/subsync`. |
+| `npm run e2e:package` | `package` y después `playwright test reproductor subtitulos` contra `release/linux-unpacked/subsync`. |
 | `npm run ng` | Ejecuta la CLI de Angular (`ng`). |
 
 ## Estructura
@@ -101,6 +112,7 @@ Las carpetas `dist/`, `dist-electron/` y `release/` son salidas de compilación 
 - [Entrega 4: línea de tiempo](specs/entregas/4-linea-de-tiempo.md)
 - [Entrega 5: dos pistas e internas](specs/entregas/5-dos-pistas.md)
 - [Entrega 6: vocabulario](specs/entregas/6-vocabulario.md)
+- [Entrega 7: cierre](specs/entregas/7-cierre.md)
 - [Decisiones](specs/decisiones.md)
 - [Pruebas del motor](specs/pruebas-motor.md): resultados, cómo repetirlo y listas para Windows y macOS.
 - [Licencias](specs/licencias.md): versiones y licencias de lo que se distribuiría.

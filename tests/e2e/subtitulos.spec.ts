@@ -787,6 +787,27 @@ test('RF-43: zoom con los botones y con Ctrl y la rueda', async () => {
   await expect.poll(async () => (await width()) / before).toBeGreaterThan(1.3);
 });
 
+test('RF-43: al cambiar el tamaño de la ventana se ve el mismo intervalo', async () => {
+  await prepare({ alfa: WIDE });
+  await resize(1300, 800);
+  for (let i = 0; i < 3; i++) await ui.button('Acercar la línea de tiempo').click();
+  const scroller = ui.page.locator('app-timeline .scroller');
+  // Parte de la pista que queda a la izquierda de la vista.
+  const start = () => scroller.evaluate((element) => element.scrollLeft / element.scrollWidth);
+  await scroller.evaluate((element) => (element.scrollLeft = element.scrollWidth * 0.4));
+  await expect.poll(start).toBeCloseTo(0.4, 2);
+  const width = () => scroller.evaluate((element) => element.clientWidth);
+  const wide = await width();
+  await resize(820, 800);
+  await expect.poll(width).toBeLessThan(wide - 300);
+  await ui.page.waitForTimeout(300);
+  expect(await start()).toBeCloseTo(0.4, 2);
+  await resize(1300, 800);
+  await expect.poll(width).toBe(wide);
+  await ui.page.waitForTimeout(300);
+  expect(await start()).toBeCloseTo(0.4, 2);
+});
+
 // ---- Internas y archivos que cambian de sitio (RF-13, RF-18, RF-51) ----
 
 test('RF-13 y RF-51: exporta una pista interna', async () => {

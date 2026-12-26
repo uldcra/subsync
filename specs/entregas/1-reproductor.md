@@ -25,3 +25,7 @@ La ventana real con el diseño de `template/`, para abrir y ver un vídeo. Cubre
 | RF-07 | De 800×560 en adelante, todo con teclado y foco visible | e2e, axe y revisión manual |
 
 Las pruebas están en `tests/unit/`, `src/app/**/*.spec.ts` y `tests/e2e/reproductor.spec.ts`. La e2e se ejecuta también sobre la app empaquetada.
+
+## Estado al 26 de diciembre de 2026
+
+`reproductor.spec.ts`: 11 de 11 pasan en desarrollo, en pantalla virtual. Con el editor abierto, en pantalla real, con un vídeo de 42:41 (576×320, 23,976 fps): 242 fotogramas presentados en 10 s y 0 descartados. La tanda de 47 e2e también pasa contra la app empaquetada (`release/linux-unpacked/subsync`).

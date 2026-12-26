@@ -15,14 +15,18 @@ Consultar una palabra mientras se ve el vídeo, guardarla en un historial y volv
 
 ## Tareas y comprobación
 
-Comprobado a mano en Linux, en desarrollo. **Las pruebas automáticas de esta entrega están PENDIENTES.**
+Comprobado a mano en Linux, en desarrollo. Las filas con e2e se comprueban en `tests/e2e/subtitulos.spec.ts`; el resto de pruebas automáticas, incluidas las unitarias, sigue pendiente.
 
 | Requisito | Tarea | Cómo se comprueba |
 |---|---|---|
-| RF-60 | Pausar, guardar la palabra y mostrar la tarjeta; enlace y aviso de conexión; «Seguir viendo» (`word-card.ts`, `vocabulary-store.ts`) | Manual. Automática: PENDIENTE |
-| RF-61 | Historial con palabra, frase, vídeo, momento y fecha; filtro por vídeo o todos (`vocabulary-panel.ts`) | Manual. Automática: PENDIENTE |
-| RF-62 | Volver a su momento, abriendo el vídeo si hace falta | Manual, con una palabra de otro vídeo. Automática: PENDIENTE |
-| RF-63 | Borrado de una, de este vídeo o de todo; confirmación en los múltiples | Manual. Automática: PENDIENTE |
-| RF-65 | Datos en `electron/vocabulary.ts` y `electron/storage.ts`; la app indica dónde están | Manual, con el texto del panel. Automática: PENDIENTE |
+| RF-60 | Pausar, guardar la palabra y mostrar la tarjeta; enlace y aviso de conexión; «Seguir viendo» (`word-card.ts`, `vocabulary-store.ts`) | Manual. e2e: `subtitulos.spec.ts` |
+| RF-61 | Historial con palabra, frase, vídeo, momento y fecha; filtro por vídeo o todos (`vocabulary-panel.ts`) | Manual. e2e: `subtitulos.spec.ts` |
+| RF-62 | Volver a su momento, abriendo el vídeo si hace falta | Manual, con una palabra de otro vídeo. e2e: `subtitulos.spec.ts` |
+| RF-63 | Borrado de una, de este vídeo o de todo; confirmación en los múltiples | Manual. e2e: `subtitulos.spec.ts` |
+| RF-65 | Datos en `electron/vocabulary.ts` y `electron/storage.ts`; la app indica dónde están | Manual, con el texto del panel. e2e: `subtitulos.spec.ts` |
 
-Criterio de cierre (de la especificación): se consulta una palabra y se vuelve a su momento. Esa comprobación automática está PENDIENTE.
+Criterio de cierre (de la especificación): se consulta una palabra y se vuelve a su momento. Comprobado con e2e.
+
+## Estado al 26 de diciembre de 2026
+
+Las e2e de vocabulario de `subtitulos.spec.ts` pasan en desarrollo y contra `release/linux-unpacked/subsync`, en pantalla virtual. El navegador se simula: no se ha abierto el diccionario real.

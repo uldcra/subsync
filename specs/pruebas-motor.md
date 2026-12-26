@@ -6,13 +6,26 @@ Cómo se comprueba la entrega 0 (`specs/entregas/0-prueba-motor.md`) y dónde es
 
 | ID | Comprobación | Resultado |
 |---|---|---|
-| M-1 | Un MKV con dos audios y subtítulos internos se ve con un botón y un texto HTML encima, y ambos responden | PENDIENTE DE COMPLETAR |
-| M-2 | Se cambia de audio, se busca una posición, se pausa y se varía la velocidad | PENDIENTE DE COMPLETAR |
-| M-3 | Se obtiene la lista de pistas internas, distinguiendo texto de imagen | PENDIENTE DE COMPLETAR |
-| M-4 | Funciona empaquetada | PENDIENTE DE COMPLETAR |
+| M-1 | Un MKV con dos audios y subtítulos internos se ve con un botón y un texto HTML encima, y ambos responden | CORRECTA, 2026-12-26, KDE Wayland. 150 fotogramas pintados en 5,00 s, 0 descartados, backend `egl-dmabuf` (textura compartida). Prueba M-1 de `tests/e2e/motor.spec.ts`: el lienzo tiene imagen, el texto y el botón están encima y el botón responde |
+| M-2 | Se cambia de audio, se busca una posición, se pausa y se varía la velocidad | CORRECTA, 2026-12-26, KDE Wayland. Velocidad medida 2,00×. Prueba M-2 de `tests/e2e/motor.spec.ts`: cambio de audio con la posición seguida, salto a 00:30, pausa estable y velocidad 2× frente al reloj |
+| M-3 | Se obtiene la lista de pistas internas, distinguiendo texto de imagen | CORRECTA, 2026-12-26, KDE Wayland. Prueba M-3 de `tests/e2e/motor.spec.ts`: audios `eng` y `spa`; subtítulos `spa` y `eng` como texto y `fre` como imagen |
+| M-4 | Funciona empaquetada | NO CUMPLE, 2026-12-26, Ubuntu 26.04, KDE Wayland. Las 47 e2e de desarrollo (reproductor y subtítulos, pantalla virtual) pasan también contra `release/linux-unpacked/subsync`, pero en Ubuntu 24.04 o posterior el AppImage corre sin sandbox de Chromium (AppRun añade `--no-sandbox`). Fuera de VS Code, `release/linux-unpacked/subsync` no arranca por el SUID sandbox. Ver «Problema abierto: sandbox» |
 | M-5 | Se conoce la licencia de cada binario que se distribuiría | PENDIENTE DE COMPLETAR |
 
+Prueba de aislamiento (`tests/e2e/motor.spec.ts`, fuera de M-1 a M-5): CORRECTA, 2026-12-26, KDE Wayland. La página no tiene `require` ni `process`, el puente solo expone funciones y `platform` como texto, no hay `--no-sandbox`, el proceso de la página tiene filtro seccomp activo (`Seccomp: 2`) y `contextIsolation`, `nodeIntegration` y `sandbox` valen `true`, `false` y `true`.
+
+Las cuatro pruebas de `tests/e2e/motor.spec.ts` pasaron el 2026-12-26 (4 de 4), en pantalla real. La prueba de M-1 no comprueba la resolución, así que el criterio de 1080p sigue sin confirmar. Sin comprobar: 1080p.
+
 Criterio de «el motor cumple» (entrega 0): 1080p por textura compartida sin fotogramas perdidos con el HTML encima respondiendo; M-2 y M-3 funcionan; la versión empaquetada hace lo mismo. Si solo funciona el renderizado por software, o hace falta relajar `contextIsolation`, `nodeIntegration` o `sandbox`, el motor no cumple.
+
+### Problema abierto: sandbox
+
+En Ubuntu 24.04 o posterior, AppArmor restringe los espacios de nombres de usuario sin privilegios (`kernel.apparmor_restrict_unprivileged_userns=1`):
+
+- Fuera de VS Code, el AppImage arranca, pero AppRun añade `--no-sandbox`. `release/linux-unpacked/subsync` y `electron .` (y `npm start`) no arrancan: «The SUID sandbox helper binary was found, but is not configured correctly».
+- Desde la terminal de VS Code (snap), `npm start` y la carpeta arrancan con sandbox. El AppImage no arranca por FUSE.
+
+Por eso M-4 no cumple el criterio de la entrega 0, que exige no relajar el sandbox. La salida no está decidida. Una opción es un paquete `.deb`, cuya instalación añade un perfil de AppArmor (plantilla de electron-builder); pide un correo de contacto y una web en `package.json`.
 
 ## Cómo repetirlo en Linux
 
@@ -38,9 +51,9 @@ npm run e2e:package         # empaqueta y lanza la e2e contra release/linux-unpa
 ```
 
 - `npm run motor` abre `electron/lab/index.html`, con los botones «Botón sobre el vídeo», «Abrir vídeo», «Reproducir o pausar» e «Ir a 00:30». Las comprobaciones M-1 a M-3 se hacen a mano con esa ventana. **Por documentar** el orden exacto de los pasos.
-- `npm run e2e` ejecuta `tests/e2e/reproductor.spec.ts`, que es de la entrega 1, con `playwright.config.ts` de la raíz. Necesita `tests/fixtures/generated/prueba.mkv`.
+- `npm run e2e` ejecuta las tres de `tests/e2e/` (motor, reproductor y subtítulos) con `playwright.config.ts` de la raíz. La del motor necesita una pantalla real. Necesita `tests/fixtures/generated/prueba.mkv`.
 - `npm run package` usa `electron-builder.yml`. Ese archivo no define firma ni notarización. Linux genera AppImage.
-- `npm run e2e:package` espera `release/linux-unpacked/subsync`. **Por comprobar** que el paquete AppImage deja esa carpeta.
+- `npm run e2e:package` espera `release/linux-unpacked/subsync`. Comprobado el 2026-12-26: tras `npm run package` esa carpeta existe, y las 47 e2e de desarrollo pasan contra ella (`SUBSYNC_APP`). Las pruebas del motor (`motor.spec.ts`) no se han pasado contra la empaquetada.
 
 ## Windows
 

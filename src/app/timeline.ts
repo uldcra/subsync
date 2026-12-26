@@ -256,7 +256,7 @@ export class Timeline {
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
       const element = this.scroller().nativeElement;
-      const observer = new ResizeObserver(() => this.viewport.set(element.clientWidth));
+      const observer = new ResizeObserver(() => this.resize(element.clientWidth));
       observer.observe(element);
       this.viewport.set(element.clientWidth);
       destroyRef.onDestroy(() => observer.disconnect());
@@ -482,6 +482,15 @@ export class Timeline {
     this.windowMs.set(clamp(this.shownMs() * factor, MIN_WINDOW_MS, this.maxWindowMs()));
     this.scrollTo(time * this.pxPerMs() - anchor);
     this.manualAt = performance.now();
+  }
+
+  /** El ancho cambia la escala: se mantiene a la vista el mismo intervalo. */
+  private resize(width: number): void {
+    const px = this.pxPerMs();
+    if (!width || width === this.viewport()) return;
+    const time = px ? this.scroller().nativeElement.scrollLeft / px : 0;
+    this.viewport.set(width);
+    if (px) this.scrollTo(time * this.pxPerMs());
   }
 
   private scrollTo(left: number): void {

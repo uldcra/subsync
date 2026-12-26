@@ -152,7 +152,10 @@ test.describe.serial('motor', () => {
     const paused = await positionMs();
     await page.waitForTimeout(1_000);
     const later = await positionMs();
-    expect(Math.abs(later - paused), `en pausa pasó de ${paused} a ${later} ms`).toBeLessThanOrEqual(50);
+    expect(
+      Math.abs(later - paused),
+      `en pausa pasó de ${paused} a ${later} ms`,
+    ).toBeLessThanOrEqual(50);
 
     // Velocidad 2×, medida frente al reloj con margen amplio.
     await toggle.click();

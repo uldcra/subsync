@@ -20,9 +20,9 @@ Esto es un inventario técnico, no asesoramiento legal.
 | libunibreak | 5.1-2build1 | Zlib (datos Unicode con licencia propia) | `MANIFEST.txt`; `licenses/libunibreak.txt` |
 | libdisplay-info | 0.1.1-2build1 | Expat (MIT) | `MANIFEST.txt`; `licenses/libdisplay-info.txt` |
 | Angular (`@angular/core`) | 22.3.4 | MIT | `package-lock.json`; `node_modules/@angular/core/LICENSE` |
-| RxJS | 7.8.2 | Apache-2.0 | `node_modules/rxjs/package.json`; `node_modules/rxjs/LICENSE.txt`. Solo se distribuye si la compilación de Angular la incluye; no comprobado en un `dist/` (no existe todavía). |
+| RxJS | 7.8.2 | Apache-2.0 | `node_modules/rxjs/package.json`; `node_modules/rxjs/LICENSE.txt` (cabecera: Apache License 2.0). Sí va en el paquete: `dist/subsync/browser/main.js` contiene su código (`BehaviorSubject`, `Observable`) y el mapa de fuentes lista `node_modules/rxjs/dist/esm/internal/`. Ningún fichero de `src/` lo importa directamente; llega a través de Angular. El `dist/` revisado es de 2026-12-26, 03:55. |
 | IBM Plex Sans (`@fontsource/ibm-plex-sans`) | 6.0.0 | SIL OFL 1.1 | `node_modules/@fontsource/ibm-plex-sans/LICENSE` |
-| IBM Plex Mono (`@fontsource/ibm-plex-mono`) | 6.0.0 | No comprobada | Dependencia en `package.json`; su fichero LICENSE no se ha leído. |
+| IBM Plex Mono (`@fontsource/ibm-plex-mono`) | 6.0.0 | SIL OFL 1.1 | `node_modules/@fontsource/ibm-plex-mono/LICENSE` (leído: «Copyright © 2017 IBM Corp.», SIL Open Font License, Version 1.1). |
 
 Las bibliotecas de libmpv se encuentran en `vendor/libmpv/linux-x64/` con estos nombres de soname: `libmpv.so.2`, `libavcodec.so.62`, `libavfilter.so.11`, `libavformat.so.62`, `libavutil.so.60`, `libswresample.so.6`, `libswscale.so.9`, `libplacebo.so.387`, `libass.so.9`, `libdav1d.so.7`, `libunibreak.so.5` y `libdisplay-info.so.1`.
 

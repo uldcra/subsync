@@ -59,10 +59,12 @@ Se aplican mientras no se diga lo contrario.
 
 - **RF-30 Ajustes.** −1 s, −0,1 s, +0,1 s y +1 s.
 - **RF-31 Alcances.** Solo esta, esta y las siguientes, o toda la pista. Por defecto, esta y las siguientes. «Siguientes» son las que empezaban a la vez o después antes del movimiento.
-- **RF-32 Conservación.** Se mueven inicio y final, y se mantienen las duraciones y la separación entre las frases movidas. La otra pista no cambia.
+- **RF-32 Conservación.** Se mueven inicio y final, y se mantienen las duraciones y la separación entre las frases movidas. La otra pista no cambia, salvo lo que dice RF-37.
 - **RF-33 Orden.** Tras mover, la lista se ordena por inicio y se renumera.
 - **RF-34 Empieza ahora.** Lleva el inicio de la frase elegida a la posición actual del vídeo, con el alcance activo.
 - **RF-35 Dos puntos.** La primera frase queda fija y los inicios de las demás se escalan en proporción. Cada frase conserva su duración. Corrige desfases que crecen.
+- **RF-36 Convertir velocidad.** Reescala los inicios y los finales de la pista; las duraciones también cambian. Casos: 25 → 23,976, 23,976 → 25, 25 → 24 y 24 → 25 fps. 23,976 es 24000/1001. El factor es los fps de origen entre los fps de destino. Diálogo con vista previa de la última frase. Un solo paso de deshacer. Si hay frases que empiezan tras el final del vídeo, se avisa de ellas y no se borran.
+- **RF-37 Las dos pistas.** Un conmutador activa el modo de dos pistas. Está desactivado al abrir un vídeo y no se guarda. Con él activo, los desplazamientos, «Empieza ahora», arrastrar un bloque y convertir la velocidad también se aplican a la otra pista visible. No cambia su texto ni sus extremos. El alcance en la otra pista sigue al elegido. «Toda la pista»: todas sus frases. «Esta y las siguientes»: desde su frase emparejada o, sin pareja, las que empiezan a la vez o después. «Solo esta»: solo su pareja, si la tiene. «Dos puntos»: la misma transformación, con el punto fijo de la pista editada. El límite a 0 es conjunto. Un deshacer o rehacer actúa en las dos pistas, salvo que la otra se haya editado después por separado.
 
 Criterios de aceptación:
 
@@ -74,6 +76,8 @@ Criterios de aceptación:
 | CA-32 | Inicios en 0,4 y 3 s | Se mueve la pista −1 s | 0 y 2,6 s, con aviso |
 | CA-33 | Inicios en 10, 15 y 20 s | Se mueve la primera +7 s con «solo esta» | El orden pasa a 15, 17 y 20 s, renumerado |
 | CA-35 | Inicios en 10, 20 y 30 s | Con «dos puntos», la segunda pasa a 21 s | 10, 21 y 32 s |
+| CA-36 | Inicios en 10, 20 y 30 s | Se convierte de 25 a 23,976 fps | 10,427, 20,854 y 31,281 s |
+| CA-37 | Dos pistas visibles, conmutador activo | Se mueve una frase +1 s y luego se deshace una vez | Se mueven las dos pistas y el deshacer devuelve las dos |
 
 ### Línea de tiempo
 

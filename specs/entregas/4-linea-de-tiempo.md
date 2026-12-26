@@ -16,14 +16,18 @@ Una línea de tiempo bajo el vídeo para ver y corregir las frases de las pistas
 
 ## Tareas y comprobación
 
-Comprobado a mano en Linux, en desarrollo. **Las pruebas automáticas de esta entrega están PENDIENTES.**
+Comprobado a mano en Linux, en desarrollo. Las filas con e2e se comprueban en `tests/e2e/subtitulos.spec.ts`; el resto de pruebas automáticas, incluidas las unitarias, sigue pendiente.
 
 | Requisito | Tarea | Cómo se comprueba |
 |---|---|---|
 | RF-40 | Escala, cabezal, una fila por pista visible, bloque destacado (`timeline.ts`, `timeline.html`) | Manual. Automática: PENDIENTE |
-| RF-41 | Arrastre de bloque con alcance y marcado previo; un solo paso de deshacer | Manual. Un arrastre, un deshacer. Automática: PENDIENTE |
-| RF-42 | Arrastre de un extremo que cambia solo ese límite | Manual. Automática: PENDIENTE |
-| RF-43 | Zoom con botones y Ctrl/Cmd + rueda; desplazamiento horizontal con la barra | Manual. Automática: PENDIENTE |
+| RF-41 | Arrastre de bloque con alcance y marcado previo; un solo paso de deshacer | Manual. Un arrastre, un deshacer. e2e: `subtitulos.spec.ts` |
+| RF-42 | Arrastre de un extremo que cambia solo ese límite | Manual. e2e: `subtitulos.spec.ts` |
+| RF-43 | Zoom con botones y Ctrl/Cmd + rueda; desplazamiento horizontal con la barra | Manual. e2e: `subtitulos.spec.ts` |
 | RF-44 | Lo que se hace arrastrando se puede hacer con botones o teclado | Manual, con el mismo desfase hecho sin ratón. Automática: PENDIENTE |
 
-Criterio de cierre (de la especificación): se corrige un desfase completo arrastrando. Esa comprobación automática está PENDIENTE.
+Criterio de cierre (de la especificación): se corrige un desfase completo arrastrando. Comprobado con e2e.
+
+## Estado al 26 de diciembre de 2026
+
+Fallo corregido en `src/app/timeline.ts`: al cambiar el tamaño de la ventana, la línea de tiempo saltaba a otro punto. Limitación: a 800×560 con el editor abierto, la línea queda bajo los controles y hay que desplazarse. La prueba RF-43 del cambio de tamaño falla con el código anterior y pasa con el arreglo.
