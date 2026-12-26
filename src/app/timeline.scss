@@ -129,7 +129,7 @@ section {
   height: 38px;
   padding: 0;
   overflow: hidden;
-  border: 2px solid #343940;
+  border: 2px solid var(--line); // 3:1 sobre el carril: el borde marca cuánto dura.
   border-radius: 5px;
   background: #343940;
   font-size: 13px;
@@ -192,4 +192,26 @@ section {
   width: 2px;
   background: #ff7a66;
   pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .block.moving {
+    border-color: Highlight;
+  }
+
+  .block.selected {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+
+    &:focus-visible {
+      outline-color: CanvasText;
+    }
+  }
+
+  .head {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
 }

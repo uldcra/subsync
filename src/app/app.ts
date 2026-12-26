@@ -83,7 +83,8 @@ const focusInControls = (): boolean => {
     '(document:mousemove)': 'idle.wake()',
     '(document:mousedown)': 'idle.wake()',
     '(document:wheel)': 'idle.wake()',
-    '(focusin)': 'idle.wake()',
+    '(document:contextmenu)': 'onContextMenuKey($event)',
+    '(focusin)': 'onFocusIn($event)',
   },
 })
 export class App {
@@ -142,8 +143,35 @@ export class App {
 
   protected openMenu(event: MouseEvent): void {
     event.preventDefault();
+    // Si el foco está en la ventana que se cierra, pasa antes a quien la abrió.
+    if (document.activeElement?.closest('app-tracks-panel, app-shortcuts-help')) {
+      this.opener()?.focus();
+    }
     this.panel.set(null);
     this.workspace.menu.set({ x: event.clientX, y: event.clientY });
+  }
+
+  /** Tecla de menú o Mayús+F10 fuera del vídeo. El ratón (`button` 2) solo lo abre sobre él. */
+  protected onContextMenuKey(event: MouseEvent): void {
+    // Un diálogo modal atiende lo suyo.
+    if (event.defaultPrevented || event.button >= 0) return;
+    if (document.querySelector('dialog[open]')) return;
+    const kind = focusKind(document.activeElement);
+    if (kind !== 'text' && kind !== 'select') this.openMenu(event);
+  }
+
+  /** Si el subtítulo que recibe el foco queda detrás de una ventana flotante, se cierra (WCAG 2.4.11). */
+  protected onFocusIn(event: FocusEvent): void {
+    this.idle.wake();
+    const target = event.target as HTMLElement;
+    if (!target.closest('app-subtitle-overlay')) return;
+    const box = target.getBoundingClientRect();
+    const cover = document
+      .elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+      ?.closest('app-tracks-panel, app-shortcuts-help, app-word-card');
+    if (!cover) return;
+    if (cover.localName === 'app-word-card') this.vocabulary.closeCard();
+    else this.panel.set(null);
   }
 
   protected openTracks(): void {
@@ -157,7 +185,12 @@ export class App {
     if (event.defaultPrevented || this.workspace.menu() || document.querySelector('dialog[open]')) {
       return;
     }
-    const action = shortcutFor(event, focusKind(document.activeElement), this.store.mac);
+    const action = shortcutFor(
+      event,
+      focusKind(document.activeElement),
+      this.store.mac,
+      this.subtitles.characterKeys(),
+    );
     switch (action) {
       case 'open':
         if (!event.repeat) this.store.openDialog();

@@ -1072,3 +1072,59 @@ test('accesibilidad y 800×560: diálogo de recuperación', async ({}, info) => 
   await checkState('recuperación');
   await ui.page.screenshot({ path: info.outputPath('recuperacion.png') });
 });
+
+// ---- Teclado y foco ----
+
+test('accesibilidad: un botón que se agota o un aviso que se cierra no pierden el foco', async () => {
+  const { page } = ui;
+  await prepare({ alfa: three(10, 15, 20) });
+  await selectRow(0);
+  await nudge('+1 s').click();
+  await undoButton().focus();
+  await page.keyboard.press('Enter');
+  await expect(undoButton()).toBeDisabled();
+  await expect(undoButton()).toBeFocused();
+
+  const zoomIn = ui.button('Acercar la línea de tiempo');
+  await zoomIn.focus();
+  await expect(async () => {
+    await page.keyboard.press('Enter');
+    await expect(zoomIn).toBeDisabled({ timeout: 100 });
+  }).toPass();
+  await expect(zoomIn).toBeFocused();
+
+  await simulateSaveDialog(join(folder, 'copia.srt'));
+  await ui.button('Guardar como…').click();
+  const close = page.locator('app-message-bar').getByRole('button', { name: 'Cerrar' });
+  await close.focus();
+  await page.keyboard.press('Enter');
+  await expect(close).toHaveCount(0);
+  await expect(page.locator('main')).toBeFocused();
+});
+
+test('accesibilidad: el menú se abre con el teclado y devuelve el foco', async () => {
+  const { page } = ui;
+  await openPaused();
+  const play = ui.button('Reproducir');
+  await play.focus();
+  await page.keyboard.press('Shift+F10');
+  const menu = page.getByRole('menu', { name: 'Acciones' });
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(play).toBeFocused();
+});
+
+test('accesibilidad y 800×560: la ventana de pistas no tapa el subtítulo con foco', async () => {
+  const { page } = ui;
+  await resize(800, 560);
+  await openPaused();
+  await importSrt(writeSrt('ancha', [[10, 14, 'una frase bastante larga para quedar debajo']]));
+  await pauseAt(11_000);
+  await tracksButton().click();
+  // Al abrirse, la ventana se lleva el foco: hay que esperar antes de moverlo.
+  await expect(page.locator('app-tracks-panel :focus')).toHaveCount(1);
+  await word('debajo').focus();
+  await expect(page.locator('app-tracks-panel')).toHaveCount(0);
+  await expect(word('debajo')).toBeFocused();
+});

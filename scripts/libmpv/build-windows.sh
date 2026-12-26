@@ -44,6 +44,7 @@ fetch_sources
   make install
   touch "$CACHE/prefix/ffmpeg-$FFMPEG_VERSION.done"
 )
+bash "$SCRIPTS/check-ffmpeg-gpl.sh" "ffmpeg-$FFMPEG_VERSION"
 
 # --- libplacebo (LGPL 2.1): solo OpenGL, que es lo que usa el motor.
 [ -f "$CACHE/prefix/libplacebo-$LIBPLACEBO_TAG.done" ] || (

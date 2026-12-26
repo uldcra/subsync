@@ -15,7 +15,8 @@
     "test": "npm run typecheck && vitest run -c vitest.node.config.ts && ng test --watch=false",
     "e2e": "npm run build && playwright test",
     "package": "npm run build && electron-builder",
-    "e2e:package": "npm run package && SUBSYNC_APP=release/linux-unpacked/subsync playwright test reproductor subtitulos"
+    "e2e:package": "npm run package && SUBSYNC_APP=release/linux-unpacked/subsync playwright test reproductor subtitulos",
+    "e2e:installed": "SUBSYNC_APP=/opt/SubSync/subsync SUBSYNC_SANDBOX=1 playwright test pantalla reproductor subtitulos"
   },
   "private": true,
   "packageManager": "npm@11.21.3",

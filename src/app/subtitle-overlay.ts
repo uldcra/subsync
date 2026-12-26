@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, type Signal } from '@angular/core';
 import { plainText, splitWords, type WordChunk } from '../../core/words';
 import type { Cue, Slot } from '../../shared/subtitles';
+import { langTag } from './lang-tag';
 import { PlayerStore } from './player-store';
 import { SubtitleStore, type Track } from './subtitle-store';
 import { VocabularyStore } from './vocabulary-store';
@@ -85,7 +86,7 @@ const sameCues = (a: readonly Cue[], b: readonly Cue[]): boolean =>
                 title="Pulsa para corregirlo"
                 [class.selected]="isSelected(phrase)"
                 [attr.aria-current]="isSelected(phrase) ? 'true' : null"
-                [attr.lang]="phrase.track.language"
+                [attr.lang]="langTag(phrase.track.language)"
                 [style.color]="phrase.track.color"
                 (click)="correct(phrase)"
               >
@@ -102,7 +103,7 @@ const sameCues = (a: readonly Cue[], b: readonly Cue[]): boolean =>
             } @else {
               <div
                 class="split"
-                [attr.lang]="phrase.track.language"
+                [attr.lang]="langTag(phrase.track.language)"
                 [style.color]="phrase.track.color"
                 [style.--track]="phrase.track.color"
               >
@@ -188,6 +189,11 @@ const sameCues = (a: readonly Cue[], b: readonly Cue[]): boolean =>
       &.selected {
         border-color: var(--focus);
       }
+
+      // Por dentro de la caja oscura: sobre un vídeo claro el foco no se vería.
+      &:focus-visible {
+        outline-offset: -6px;
+      }
     }
 
     .line {
@@ -235,6 +241,22 @@ const sameCues = (a: readonly Cue[], b: readonly Cue[]): boolean =>
     .bold {
       font-weight: 600;
     }
+
+    @media (forced-colors: active) {
+      .whole {
+        border-color: Canvas;
+
+        &.selected {
+          border-color: Highlight;
+        }
+      }
+
+      button.word.consulted {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+      }
+    }
   `,
 })
 export class SubtitleOverlay {
@@ -242,6 +264,7 @@ export class SubtitleOverlay {
   readonly shiftForPanel = input(false);
 
   protected readonly store = inject(SubtitleStore);
+  protected readonly langTag = langTag;
   private readonly player = inject(PlayerStore);
   private readonly vocabulary = inject(VocabularyStore);
   private readonly workspace = inject(Workspace);

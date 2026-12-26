@@ -161,6 +161,24 @@ const MARGIN = 8;
       &[aria-checked='true'] {
         background: var(--text);
         color: var(--bg);
+
+        // El azul del foco no contrasta sobre el fondo claro.
+        &:focus-visible {
+          outline-color: var(--bg);
+          outline-offset: -4px;
+        }
+      }
+    }
+
+    @media (forced-colors: active) {
+      .speed[aria-checked='true'] {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+
+        &:focus-visible {
+          outline-color: HighlightText;
+        }
       }
     }
   `,

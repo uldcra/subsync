@@ -126,4 +126,6 @@ export type NewVocabularyEntry = Pick<
 export interface Preferences {
   /** De 0,6 a 2 (RF-17). */
   readonly subtitleSize: number;
+  /** Atajos de una sola tecla de carácter: F, + y −. Se pueden desactivar (WCAG 2.1.4). */
+  readonly characterKeys: boolean;
 }

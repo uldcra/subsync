@@ -70,11 +70,13 @@ input {
   white-space: nowrap;
   cursor: pointer;
 
-  &:hover:not(:disabled) {
+  &:hover:not(:disabled, [aria-disabled='true']) {
     background: rgb(255 255 255 / 8%);
   }
 
-  &:disabled {
+  // `aria-disabled` para los que se agotan al pulsarlos: conservan el foco.
+  &:disabled,
+  &[aria-disabled='true'] {
     opacity: 0.45;
     cursor: default;
   }
@@ -133,6 +135,26 @@ input {
   border-radius: 8px;
   background: var(--float);
   box-shadow: 0 12px 32px rgb(0 0 0 / 50%);
+}
+
+// Con colores forzados se pierden fondos y sombras: el estado y los bordes usan colores del sistema.
+@media (forced-colors: active) {
+  .btn-chip[aria-pressed='true'],
+  .btn-chip[aria-expanded='true'] {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight !important;
+    color: HighlightText !important;
+
+    &:focus-visible {
+      outline-color: CanvasText;
+    }
+  }
+
+  .float,
+  :root dialog[open] {
+    border: 1px solid CanvasText;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

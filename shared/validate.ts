@@ -187,7 +187,9 @@ export function parseRecovery(input: unknown): RecoveryData | null {
 export function parsePreferences(input: unknown): Preferences | null {
   if (!isRecord(input)) return null;
   const size = input['subtitleSize'];
-  return isFiniteNumber(size) && size >= 0.6 && size <= 2 ? { subtitleSize: size } : null;
+  if (!isFiniteNumber(size) || size < 0.6 || size > 2) return null;
+  // Las preferencias guardadas antes de existir `characterKeys` siguen valiendo.
+  return { subtitleSize: size, characterKeys: input['characterKeys'] !== false };
 }
 
 export function parseNewVocabulary(input: unknown): NewVocabularyEntry | null {

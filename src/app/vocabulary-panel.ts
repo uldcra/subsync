@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { formatClock } from '../../core/time';
 import type { VocabularyEntry } from '../../shared/subtitles';
+import { langTag } from './lang-tag';
 import { VocabularyStore } from './vocabulary-store';
 
 const DAY = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' });
@@ -59,8 +60,8 @@ function formatDay(iso: string): string {
           @for (row of rows(); track row.entry.id) {
             <li>
               <div class="text">
-                <div class="word" [attr.lang]="row.entry.language">{{ row.entry.word }}</div>
-                <div [attr.lang]="row.entry.language">{{ row.entry.phrase }}</div>
+                <div class="word" [attr.lang]="row.lang">{{ row.entry.word }}</div>
+                <div [attr.lang]="row.lang">{{ row.entry.phrase }}</div>
                 <div class="where">{{ row.where }}</div>
                 <button
                   type="button"
@@ -247,6 +248,7 @@ export class VocabularyPanel {
       const day = formatDay(entry.createdAt);
       return {
         entry,
+        lang: langTag(entry.language),
         where: here ? day : `${entry.videoName}, ${day}`,
         goLabel: `${here ? 'Ir a' : 'Abrir en'} ${formatClock(entry.positionMs)}`,
       };

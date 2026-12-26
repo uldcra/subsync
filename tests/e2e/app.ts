@@ -13,6 +13,9 @@ import type { PlayerState } from '../../shared/player';
 
 export const VIDEO = resolve('tests/fixtures/generated/prueba.mkv');
 const packaged = process.env['SUBSYNC_APP'];
+// Playwright añade `--no-sandbox` en Linux si no se le pide lo contrario. Con SUBSYNC_SANDBOX=1
+// todas las pruebas usan el sandbox, como la app instalada.
+const sandboxed = process.env['SUBSYNC_SANDBOX'] === '1';
 
 export interface Harness {
   readonly app: ElectronApplication;
@@ -26,7 +29,7 @@ export interface Harness {
 }
 
 /** Arranca la app con la configuración en `configHome`, sin tocar la del usuario. */
-export async function launch(configHome: string): Promise<Harness> {
+export async function launch(configHome: string, chromiumSandbox = sandboxed): Promise<Harness> {
   const env: Record<string, string> = {
     ...Object.fromEntries(
       Object.entries(process.env).filter(
@@ -36,7 +39,9 @@ export async function launch(configHome: string): Promise<Harness> {
     XDG_CONFIG_HOME: configHome,
   };
   const app = await _electron.launch(
-    packaged ? { executablePath: resolve(packaged), args: [], env } : { args: ['.'], env },
+    packaged
+      ? { executablePath: resolve(packaged), args: [], env, chromiumSandbox }
+      : { args: ['.'], env, chromiumSandbox },
   );
   const page = await app.firstWindow();
   const button = (name: string | RegExp) => page.getByRole('button', { name });

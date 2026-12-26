@@ -40,6 +40,22 @@ asarUnpack:
 extraResources:
   - from: electron/engine/mpv.conf
     to: mpv.conf
+  # Textos de licencia que no viajan solos. Se copian del original siempre que existe; los de
+  # `licenses/` no están en ningún paquete instalado. Inventario en specs/licencias.md.
+  # beforePack comprueba que no falte ninguno (scripts/check-libmpv.mjs).
+  # Angular y RxJS: lo genera `ng build` en producción.
+  - from: dist/subsync/3rdpartylicenses.txt
+    to: licenses/angular-3rdpartylicenses.txt
+  - from: node_modules/@fontsource/ibm-plex-sans/LICENSE
+    to: licenses/ibm-plex-sans-OFL.txt
+  - from: node_modules/@fontsource/ibm-plex-mono/LICENSE
+    to: licenses/ibm-plex-mono-OFL.txt
+  # Sus cabeceras quedan dentro de electron-libmpv.node.
+  - from: node_modules/node-addon-api/LICENSE.md
+    to: licenses/node-addon-api-MIT.md
+  # Avisos de código incrustado en libmpv, FFmpeg y libplacebo.
+  - from: licenses/comun
+    to: licenses
 
 linux:
   category: AudioVideo
@@ -55,6 +71,10 @@ linux:
   extraResources:
     - from: vendor/libmpv/linux-${arch}
       to: libmpv
+    # Bibliotecas y arranque que añade el AppImage (toolset de abajo), lista de hwdata dentro
+    # de libdisplay-info y cabeceras. Si cambia el toolset o se recompila libmpv, revisarlos.
+    - from: licenses/linux
+      to: licenses/linux
 
 deb:
   # Declarar esta lista sustituye a la de electron-builder: primero la suya, luego lo que

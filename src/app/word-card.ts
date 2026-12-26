@@ -1,4 +1,5 @@
 import { afterRenderEffect, Component, ElementRef, inject, viewChild } from '@angular/core';
+import { langTag } from './lang-tag';
 import { VocabularyStore } from './vocabulary-store';
 
 /** Ficha de la palabra consultada (RF-60). */
@@ -7,10 +8,10 @@ import { VocabularyStore } from './vocabulary-store';
   template: `
     @if (vocabulary.card(); as card) {
       <div class="head">
-        <h2 [attr.lang]="card.entry.language">{{ card.word }}</h2>
+        <h2 [attr.lang]="langTag(card.entry.language)">{{ card.word }}</h2>
         <span class="dim">{{ card.languageName }}</span>
       </div>
-      <p class="phrase" [attr.lang]="card.entry.language">{{ card.entry.phrase }}</p>
+      <p class="phrase" [attr.lang]="langTag(card.entry.language)">{{ card.entry.phrase }}</p>
       <p class="dim">Guardada en tu vocabulario</p>
       <p id="word-card-online" class="dim small">
         El diccionario se abre en el navegador y necesita conexión a internet.
@@ -92,6 +93,7 @@ import { VocabularyStore } from './vocabulary-store';
 })
 export class WordCard {
   protected readonly vocabulary = inject(VocabularyStore);
+  protected readonly langTag = langTag;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly resumeButton = viewChild<ElementRef<HTMLButtonElement>>('resumeButton');
 

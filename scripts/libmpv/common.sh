@@ -9,9 +9,10 @@ fail() {
 }
 
 # Las mismas exclusiones que en Linux; cada sistema añade su aceleración y sus hilos.
+# Los filtros codecview y perlin usan archivos GPL que --disable-gpl no quita.
 FFMPEG_COMMON_FLAGS=(
   --enable-shared --disable-static
-  --disable-gpl --disable-nonfree
+  --disable-gpl --disable-nonfree --disable-filter=codecview,perlin
   --disable-programs --disable-doc --disable-network --disable-avdevice
   --disable-encoders --disable-muxers --disable-autodetect
   --enable-zlib --enable-libdav1d

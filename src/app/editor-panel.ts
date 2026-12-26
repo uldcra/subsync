@@ -17,6 +17,7 @@ import { makePairing } from '../../core/cues';
 import { formatClock, formatSeconds, formatTimecode } from '../../core/time';
 import { plainText } from '../../core/words';
 import type { Cue } from '../../shared/subtitles';
+import { langTag } from './lang-tag';
 import { PlayerStore } from './player-store';
 import { isDirty, SubtitleStore, trackCues } from './subtitle-store';
 
@@ -81,7 +82,7 @@ const sameRow = (a: CueRow, b: CueRow): boolean =>
       <span class="number">{{ row().number }}</span>
       <span class="start">{{ row().start }}</span>
       <span class="texts">
-        <span class="text">{{ row().text }}</span>
+        <span class="text" [attr.lang]="language()">{{ row().text }}</span>
         @if (row().other) {
           <span class="other">{{ row().other }}</span>
         }
@@ -154,6 +155,7 @@ const sameRow = (a: CueRow, b: CueRow): boolean =>
 })
 export class CueRowView {
   readonly row = input.required<CueRow>();
+  readonly language = input.required<string | null>();
   readonly selected = input.required<boolean>();
   readonly tabbable = input.required<boolean>();
   readonly picked = output<void>();
@@ -295,6 +297,7 @@ export class TimeField {
     <textarea
       #area
       aria-label="Texto del subtítulo"
+      [attr.lang]="langTag(subtitles.editing()?.language)"
       [rows]="lines()"
       [value]="cue().text"
       (input)="setText(area.value)"
@@ -352,6 +355,7 @@ export class CueEditor {
   readonly changed = output<void>();
 
   protected readonly subtitles = inject(SubtitleStore);
+  protected readonly langTag = langTag;
   private readonly injector = inject(Injector);
   protected readonly lines = computed(() =>
     Math.min(6, Math.max(2, this.cue().text.split('\n').length)),
@@ -400,6 +404,7 @@ export class EditorPanel {
   protected readonly subtitles = inject(SubtitleStore);
   protected readonly player = inject(PlayerStore);
   protected readonly isDirty = isDirty;
+  protected readonly langTag = langTag;
 
   protected readonly editable = computed(() =>
     this.subtitles

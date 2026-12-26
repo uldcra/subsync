@@ -29,6 +29,7 @@ export function shortcutFor(
   press: KeyPress,
   focus: FocusKind,
   mac: boolean,
+  characterKeys = true,
 ): ShortcutAction | null {
   if (press.key === 'Escape') return 'escape';
 
@@ -60,6 +61,12 @@ export function shortcutFor(
       return focus === 'slider' || focus === 'select' ? null : 'back';
     case 'ArrowRight':
       return focus === 'slider' || focus === 'select' ? null : 'forward';
+  }
+
+  // Quien dicta por voz o pulsa teclas sin querer puede desactivar estas (WCAG 2.1.4).
+  if (!characterKeys) return null;
+
+  switch (press.key) {
     case 'f':
     case 'F':
       return focus === 'select' ? null : 'toggleFullscreen';
@@ -76,6 +83,8 @@ export function shortcutFor(
 export interface ShortcutHelp {
   readonly label: string;
   readonly keys: string;
+  /** Una sola tecla de carácter: se puede desactivar. */
+  readonly character?: boolean;
 }
 
 /** Solo los atajos que ya funcionan. Cada entrega amplía la lista. */
@@ -85,8 +94,8 @@ export function shortcutHelp(mac: boolean): ShortcutHelp[] {
     { label: 'Abrir vídeo', keys: `${command} + O` },
     { label: 'Reproducir o pausar', keys: 'Espacio' },
     { label: 'Retroceder o avanzar', keys: '← / →' },
-    { label: 'Texto más grande o pequeño', keys: '+ / −' },
-    { label: 'Pantalla completa', keys: 'F' },
+    { label: 'Texto más grande o pequeño', keys: '+ / −', character: true },
+    { label: 'Pantalla completa', keys: 'F', character: true },
     { label: 'Salir de pantalla completa', keys: 'Esc' },
     { label: 'Guardar la pista', keys: `${command} + S` },
     { label: 'Guardar como', keys: `${command} + Mayús + S` },

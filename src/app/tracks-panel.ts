@@ -257,6 +257,17 @@ const NOTES: Partial<Record<Track['status'], string>> = {
       }
     }
 
+    @media (forced-colors: active) {
+      .swatch span {
+        forced-color-adjust: none;
+        border: 1px solid CanvasText;
+      }
+
+      .swatch[aria-pressed='true'] span {
+        outline-color: CanvasText;
+      }
+    }
+
     ul {
       margin: 0;
       padding: 0;

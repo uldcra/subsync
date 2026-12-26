@@ -5,7 +5,7 @@ import type { Preferences, RecoveryData, VideoSession } from '../shared/subtitle
 import { parsePreferences, parseRecovery, parseSession } from '../shared/validate';
 import { JsonStore, type Parsed } from './json-store';
 
-export const DEFAULT_PREFERENCES: Preferences = { subtitleSize: 1 };
+export const DEFAULT_PREFERENCES: Preferences = { subtitleSize: 1, characterKeys: true };
 
 export interface FileRecord {
   readonly path: string;

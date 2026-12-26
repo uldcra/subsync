@@ -145,6 +145,8 @@ export class SubtitleStore {
   readonly visible = signal(true);
   readonly size = signal(1);
   readonly defaultSize = signal(1);
+  /** Atajos F, + y −. Está aquí porque las preferencias se guardan juntas. */
+  readonly characterKeys = signal(true);
   readonly scope = signal<Scope>('following');
   /** Mover a la vez la otra pista (RF-37). No se guarda en la sesión. */
   readonly both = signal(false);
@@ -216,9 +218,10 @@ export class SubtitleStore {
   constructor() {
     this.player.beforeOpen = () => this.confirmPending();
     void this.bridge.getPreferences().then(
-      ({ subtitleSize }) => {
+      ({ subtitleSize, characterKeys }) => {
         this.defaultSize.set(clampSize(subtitleSize));
         this.size.set(clampSize(subtitleSize));
+        this.characterKeys.set(characterKeys);
       },
       (error: unknown) => console.error(error),
     );
@@ -344,7 +347,20 @@ export class SubtitleStore {
   saveDefaultSize(size = this.size()): void {
     this.size.set(clampSize(size));
     this.defaultSize.set(this.size());
-    void this.quiet(this.bridge.setPreferences({ subtitleSize: this.size() }));
+    this.savePreferences();
+  }
+
+  setCharacterKeys(enabled: boolean): void {
+    this.characterKeys.set(enabled);
+    this.savePreferences();
+  }
+
+  private savePreferences(): void {
+    const preferences = {
+      subtitleSize: this.defaultSize(),
+      characterKeys: this.characterKeys(),
+    };
+    void this.quiet(this.bridge.setPreferences(preferences));
   }
 
   // ---- Edición ----

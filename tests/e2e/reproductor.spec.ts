@@ -251,3 +251,28 @@ test('RF-07: sin infracciones de accesibilidad, contraste incluido', async () =>
   await button('Atajos').click();
   expect(await check()).toEqual([]);
 });
+
+test('accesibilidad: F, + y − se pueden desactivar y se recuerda', async () => {
+  await openReady();
+  await button('Atajos').click();
+  const toggle = button('Usar F, + y − como atajos');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Escape');
+
+  await page.keyboard.press('f');
+  // Espacio sigue actuando: cuando ha hecho efecto, F ya habría entrado en pantalla completa.
+  await page.locator('main').focus();
+  await page.keyboard.press('Space');
+  await expect.poll(async () => (await state()).paused).toBe(true);
+  await expect(button('Pantalla completa')).toBeVisible();
+
+  await page.reload();
+  await button('Atajos').click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await toggle.click();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('f');
+  await expect(button('Salir de pantalla completa')).toBeAttached();
+});

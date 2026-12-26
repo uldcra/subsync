@@ -27,13 +27,13 @@ main {
   background: var(--stage);
 }
 
-// Con el editor abierto en una ventana baja, se desplaza la ventana en vez de aplastar la lista.
+// Con un panel lateral en una ventana baja, se desplaza la ventana en vez de aplastar la lista.
 .work {
   display: flex;
   flex: 1 0 0;
   min-height: 0;
 
-  &:has(app-editor-panel) {
+  &:has(app-editor-panel, app-vocabulary-panel) {
     min-height: 380px;
   }
 }

@@ -10,9 +10,9 @@ El proyecto va por entregas (carpeta `specs/entregas/`):
 
 Estado al 26 de diciembre de 2026 (Ubuntu 26.04, KDE Wayland):
 
-- **Entrega 0, prueba del motor: en curso.** M-1, M-2 y M-3 están comprobados en Linux. M-4 (empaquetada) funciona en las pruebas e2e, pero **no cumple** el criterio de la entrega 0: en Ubuntu 24.04 o posterior el AppImage corre sin el sandbox de Chromium. La solución elegida es el `.deb`, con perfil de AppArmor, pero aún no se ha instalado para comprobarlo. M-5 sigue pendiente. Windows y macOS tienen scripts y un flujo de GitHub, sin compilar ni ejecutar. Ver [pruebas-motor](specs/pruebas-motor.md).
-- **Entregas 1 a 6: implementadas y comprobadas a mano en Linux, en desarrollo.** Son el reproductor, una pista SRT, el editor y desfases, la línea de tiempo, dos pistas con las internas del vídeo, y el vocabulario. Hay 51 e2e: 47 de `subtitulos.spec.ts` y `reproductor.spec.ts` pasan en pantalla virtual, y las mismas 47 pasan contra `release/linux-unpacked/subsync`. Las 4 de `motor.spec.ts` pasan en pantalla real, porque en la virtual el vídeo sale negro. Cada tabla de `specs/entregas/` dice qué requisitos cubren. Las pruebas unitarias son una tarea extra para el final, cuando la app esté probada del todo: las que ya existían no se han vuelto a ejecutar, y las nuevas no se han escrito.
-- **Entrega 7, cierre: en curso.** Hay un caso real de 42:41 comprobado (ver [entrega 7](specs/entregas/7-cierre.md)). Quedan pendientes Windows, macOS, sus instaladores, la licencia de la app y el problema del sandbox (falta probar el `.deb` instalado).
+- **Entrega 0, prueba del motor: en curso.** M-1, M-2 y M-3 están comprobados en Linux. M-4 (empaquetada) funciona en las pruebas e2e, pero **no cumple** el criterio de la entrega 0: en Ubuntu 24.04 o posterior el AppImage corre sin el sandbox de Chromium. La solución elegida es el `.deb`, con perfil de AppArmor, pero aún no se ha instalado para comprobarlo. M-5 está comprobado en Linux, y también 1080p sin pérdidas. Windows y macOS tienen scripts y un flujo de GitHub, sin compilar ni ejecutar. Ver [pruebas-motor](specs/pruebas-motor.md).
+- **Entregas 1 a 6: implementadas y comprobadas a mano en Linux, en desarrollo.** Son el reproductor, una pista SRT, el editor y desfases, la línea de tiempo, dos pistas con las internas del vídeo, y el vocabulario. Hay 57 e2e: 51 de `subtitulos.spec.ts` y `reproductor.spec.ts` pasan en pantalla virtual, y las mismas 51 pasan contra `release/linux-unpacked/subsync` con sandbox. Las 4 de `motor.spec.ts` y las 2 de `pantalla.spec.ts` pasan en pantalla real, porque en la virtual el vídeo sale negro. Cada tabla de `specs/entregas/` dice qué requisitos cubren. Las pruebas unitarias son una tarea extra para el final, cuando la app esté probada del todo: las que ya existían no se han vuelto a ejecutar, y las nuevas no se han escrito.
+- **Entrega 7, cierre: en curso.** Hay un caso real de 42:41 comprobado (ver [entrega 7](specs/entregas/7-cierre.md)). Quedan pendientes Windows, macOS, sus instaladores, la licencia de la app, la prueba con lector de pantalla y el problema del sandbox (falta probar el `.deb` instalado).
 
 Cada entrega y lo que comprueba está en `specs/entregas/`.
 
@@ -65,6 +65,7 @@ Por eso el motor no cumple M-4 todavía. La salida elegida es un paquete `.deb`,
 
 ```bash
 sudo apt install ./release/subsync_0.0.0_amd64.deb   # instalar
+npm run e2e:installed                                 # comprobarlo, fuera de VS Code
 sudo apt remove subsync                               # desinstalar
 ```
 
@@ -93,6 +94,7 @@ Todos están en `package.json`.
 | `npm run e2e` | `build` y después `playwright test`, con `playwright.config.ts` (`tests/e2e/`). |
 | `npm run package` | `build` y después `electron-builder` con `electron-builder.yml`. En Linux genera `release/subsync_0.0.0_amd64.deb` y `release/SubSync-0.0.0.AppImage`. Antes se detiene si falta la libmpv del sistema de destino o no es LGPL (`scripts/check-libmpv.mjs`). |
 | `npm run e2e:package` | `package` y después `playwright test reproductor subtitulos` contra `release/linux-unpacked/subsync`. |
+| `npm run e2e:installed` | Pruebas de pantalla, reproductor y subtítulos contra el `.deb` instalado (`/opt/SubSync/subsync`), con sandbox. Fuera de la terminal de VS Code. Sin ejecutar todavía. |
 | `npm run ng` | Ejecuta la CLI de Angular (`ng`). |
 
 ## Estructura
@@ -107,6 +109,7 @@ Todos están en `package.json`.
 | `specs/` | Especificación, entregas, decisiones, pruebas del motor y licencias. |
 | `template/` | Maqueta estática de la interfaz (`subsync.html`) y su fuente (`fuente/`). |
 | `scripts/` | Compilación de Electron (`build-electron.mjs`), parche de `electron-libmpv` (`patch-engine.mjs`), laboratorio (`run-lab.mjs`), comprobación antes de empaquetar (`check-libmpv.mjs`) y compilación de libmpv (`libmpv/`: Linux, Windows y macOS, con las versiones comunes de `versions.sh`). |
+| `licenses/` | Avisos y licencias que van en el paquete y no están en ninguna dependencia instalada. |
 | `.github/` | `workflows/empaquetar.yml`: instaladores de Windows y macOS. Solo se lanza a mano desde Actions. |
 | `vendor/` | Binarios de libmpv por plataforma. No se versiona. |
 

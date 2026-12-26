@@ -59,7 +59,7 @@
       <button
         type="button"
         class="btn btn-plain nudge"
-        [disabled]="!subtitles.canUndo()"
+        [attr.aria-disabled]="!subtitles.canUndo()"
         (click)="subtitles.undo()"
       >
         Deshacer
@@ -67,7 +67,7 @@
       <button
         type="button"
         class="btn btn-plain nudge"
-        [disabled]="!subtitles.canRedo()"
+        [attr.aria-disabled]="!subtitles.canRedo()"
         (click)="subtitles.redo()"
       >
         Rehacer
@@ -77,7 +77,7 @@
         class="btn btn-icon zoom"
         aria-label="Alejar la línea de tiempo"
         title="Alejar"
-        [disabled]="!canZoomOut()"
+        [attr.aria-disabled]="!canZoomOut()"
         (click)="zoomOut()"
       >
         −
@@ -87,7 +87,7 @@
         class="btn btn-icon zoom"
         aria-label="Acercar la línea de tiempo"
         title="Acercar"
-        [disabled]="!canZoomIn()"
+        [attr.aria-disabled]="!canZoomIn()"
         (click)="zoomIn()"
       >
         +

@@ -1,4 +1,4 @@
-import { Component, effect, inject } from '@angular/core';
+import { Component, effect, ElementRef, inject } from '@angular/core';
 import { SubtitleStore, type Message } from './subtitle-store';
 
 const INFO_MS = 5000;
@@ -16,7 +16,7 @@ const INFO_MS = 5000;
             @if (message.action; as action) {
               <button type="button" class="btn" (click)="run(message)">{{ action.label }}</button>
             }
-            <button type="button" class="btn" (click)="store.message.set(null)">Cerrar</button>
+            <button type="button" class="btn" (click)="close()">Cerrar</button>
           </div>
         }
       }
@@ -29,7 +29,7 @@ const INFO_MS = 5000;
             @if (message.action; as action) {
               <button type="button" class="btn" (click)="run(message)">{{ action.label }}</button>
             }
-            <button type="button" class="btn" (click)="store.message.set(null)">Cerrar</button>
+            <button type="button" class="btn" (click)="close()">Cerrar</button>
           </div>
         }
       }
@@ -54,19 +54,28 @@ const INFO_MS = 5000;
 })
 export class MessageBar {
   protected readonly store = inject(SubtitleStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   constructor() {
     effect((onCleanup) => {
       const message = this.store.message();
-      // Con una acción pendiente no desaparece.
+      // Con una acción pendiente no desaparece, ni mientras tiene el foco.
       if (message?.kind !== 'info' || message.action) return;
-      const timer = setTimeout(() => this.store.message.set(null), INFO_MS);
-      onCleanup(() => clearTimeout(timer));
+      const timer = setInterval(() => {
+        if (!this.host.contains(document.activeElement)) this.store.message.set(null);
+      }, INFO_MS);
+      onCleanup(() => clearInterval(timer));
     });
   }
 
   protected run(message: Message): void {
-    this.store.message.set(null);
+    this.close();
     message.action?.run();
+  }
+
+  /** El botón desaparece con el aviso: el foco pasa a la zona principal. */
+  protected close(): void {
+    this.host.closest<HTMLElement>('main')?.focus();
+    this.store.message.set(null);
   }
 }

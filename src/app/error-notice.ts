@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, ElementRef, inject } from '@angular/core';
 import type { PlayerError, PlayerErrorCode } from '../../shared/player';
 import { PlayerStore } from './player-store';
 
@@ -25,7 +25,7 @@ export const errorMessage = ({ code, fileName }: PlayerError): string =>
     @if (message(); as text) {
       <div role="alert">
         <p>{{ text }}</p>
-        <button type="button" class="btn" (click)="store.dismissError()">Cerrar</button>
+        <button type="button" class="btn" (click)="close()">Cerrar</button>
       </div>
     }
   `,
@@ -49,4 +49,11 @@ export class ErrorNotice {
     const error = this.store.state().error;
     return error ? errorMessage(error) : null;
   });
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  /** El botón desaparece con el aviso: el foco pasa a la zona principal. */
+  protected close(): void {
+    this.host.closest<HTMLElement>('main')?.focus();
+    this.store.dismissError();
+  }
 }

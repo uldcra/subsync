@@ -88,7 +88,8 @@ export class FakeBridge implements SubsyncBridge {
   saveSession: SubsyncBridge['saveSession'] = () => Promise.resolve();
   loadRecovery: SubsyncBridge['loadRecovery'] = () => Promise.resolve(null);
   saveRecovery: SubsyncBridge['saveRecovery'] = () => Promise.resolve();
-  getPreferences: SubsyncBridge['getPreferences'] = () => Promise.resolve({ subtitleSize: 1 });
+  getPreferences: SubsyncBridge['getPreferences'] = () =>
+    Promise.resolve({ subtitleSize: 1, characterKeys: true });
   setPreferences: SubsyncBridge['setPreferences'] = () => Promise.resolve();
   listVocabulary: SubsyncBridge['listVocabulary'] = () => Promise.resolve([]);
   addVocabulary: SubsyncBridge['addVocabulary'] = () => Promise.reject(new Error('Sin vídeo'));

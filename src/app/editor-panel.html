@@ -55,20 +55,26 @@
   @if (subtitles.editing(); as track) {
     @switch (track.status) {
       @case ('ready') {
-        @if (query().trim()) {
-          <p role="status" [class.sr-only]="shown().length" [class.note]="!shown().length">
+        <!-- Siempre presente: una zona viva que nace con texto puede no anunciarse. -->
+        <p
+          role="status"
+          [class.sr-only]="!query().trim() || shown().length"
+          [class.note]="query().trim() && !shown().length"
+        >
+          @if (query().trim()) {
             {{
               shown().length
                 ? 'Frases encontradas: ' + shown().length
                 : 'Ninguna frase coincide con la búsqueda.'
             }}
-          </p>
-        }
+          }
+        </p>
         <ol #list aria-label="Frases" (keydown)="onListKeydown($event)">
           @for (row of shown(); track row.uid) {
             <li [class.selected]="row.uid === selectedUid()">
               <app-cue-row
                 [row]="row"
+                [language]="langTag(track.language)"
                 [selected]="row.uid === selectedUid()"
                 [tabbable]="row.uid === tabUid()"
                 (picked)="pick(row.id)"

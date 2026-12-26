@@ -27,20 +27,27 @@ if [ ! -d mpv ]; then
 fi
 
 # --- FFmpeg: LGPL 2.1 (sin --enable-gpl, --enable-version3 ni --enable-nonfree) y sin red.
-# Las marcas .done evitan recompilar si se repite la compilación.
-[ -f "$PREFIX/ffmpeg-$FFMPEG_VERSION.done" ] || (
+# Los filtros codecview y perlin usan archivos GPL que --disable-gpl no quita.
+FFMPEG_FLAGS=(
+  --enable-shared --disable-static
+  --disable-gpl --disable-nonfree --disable-filter=codecview,perlin
+  --disable-programs --disable-doc --disable-network --disable-avdevice
+  --disable-encoders --disable-muxers --disable-autodetect
+  --enable-zlib --enable-libdav1d --enable-vaapi --enable-libdrm
+  --enable-ffnvcodec --enable-nvdec --enable-cuvid
+)
+# Las marcas .done evitan recompilar si se repite la compilación. La de FFmpeg depende también de
+# sus opciones: si cambian, se recompila desde cero.
+FFMPEG_DONE="$PREFIX/ffmpeg-$FFMPEG_VERSION-$(sha256sum <<<"${FFMPEG_FLAGS[*]}" | cut -c1-12).done"
+[ -f "$FFMPEG_DONE" ] || (
   cd "ffmpeg-$FFMPEG_VERSION"
-  ./configure --prefix="$PREFIX" \
-    --enable-shared --disable-static \
-    --disable-gpl --disable-nonfree \
-    --disable-programs --disable-doc --disable-network --disable-avdevice \
-    --disable-encoders --disable-muxers --disable-autodetect \
-    --enable-zlib --enable-libdav1d --enable-vaapi --enable-libdrm \
-    --enable-ffnvcodec --enable-nvdec --enable-cuvid
+  [ ! -f ffbuild/config.mak ] || make distclean
+  ./configure --prefix="$PREFIX" "${FFMPEG_FLAGS[@]}"
   make -j"$JOBS"
   make install
-  touch "$PREFIX/ffmpeg-$FFMPEG_VERSION.done"
+  touch "$FFMPEG_DONE"
 )
+bash "$(dirname "$0")/check-ffmpeg-gpl.sh" "ffmpeg-$FFMPEG_VERSION"
 
 # --- libplacebo (LGPL 2.1): solo OpenGL, que es lo que usa el motor.
 [ -f "$PREFIX/libplacebo-$LIBPLACEBO_TAG.done" ] || (
