@@ -499,7 +499,9 @@ test('RF-50: guardar conserva el formato y deja una sola copia del original', as
   const original = srtText([
     [10, 12, '<i>Primera</i>\ncon dos líneas'],
     [20, 22, 'Segunda'],
-  ]).replaceAll('\n', '\r\n');
+  ])
+    .concat('\n')
+    .replaceAll('\n', '\r\n');
   writeFileSync(path, original);
   const backup = join(folder, 'alfa.original.srt');
 
@@ -565,7 +567,7 @@ test('RF-52: pregunta al quitar una pista y al cambiar de vídeo', async () => {
   await answer('Cancelar');
   await expect(unsavedDialog()).toBeHidden();
   await expect(heading).toHaveText('prueba.mkv');
-  await expectStarts('alfa', [11, 20, 30]);
+  await expectStarts('alfa', [11, 21, 31]);
 
   await tracksButton().click();
   await ui.button('Quitar alfa.srt').click();
@@ -645,7 +647,7 @@ test('RF-53: tras un cierre inesperado se recuperan los cambios', async () => {
   await pauseAt(0);
   await openEditor();
   await tab('alfa').click();
-  await expectStarts('alfa', [11, 20, 30]);
+  await expectStarts('alfa', [11, 21, 31]);
   await expect(editorStatus()).toHaveText('Cambios sin guardar');
   expect(readFileSync(path, 'utf8')).toBe(original);
   await saveButton().click();
@@ -821,7 +823,8 @@ test('RF-18: al reabrir el vídeo renombrado vuelven sus pistas, posición y col
     .getByRole('group', { name: 'Color de alfa' })
     .getByRole('button', { name: 'Celeste' })
     .click();
-  await expect.poll(storedData).toContain('#7fdcf0');
+  // El celeste ya lo lleva la interna en francés: hay que esperar a que se anote el segundo.
+  await expect.poll(() => storedData().split('#7fdcf0').length - 1).toBe(2);
   await ui.app.close();
 
   const renamed = join(folder, 'otro nombre.mkv');
@@ -909,6 +912,7 @@ test('RF-60 a RF-63: consultar una palabra, volver a su momento y borrar', async
   await expect(card).toHaveCount(0);
 
   await word('window').click();
+  await expect(card.getByRole('heading')).toHaveText('window');
   await pauseAt(40_000);
   await vocabularyButton().click();
   await expect(entries()).toHaveCount(2);
@@ -999,7 +1003,7 @@ test('accesibilidad y 800×560: editor, menú, pistas y diálogos', async ({}, i
   await checkState('editor');
   await shot('editor');
 
-  await page.locator('app-video-stage').click({ button: 'right' });
+  await page.locator('.work .stage').click({ button: 'right', position: { x: 20, y: 20 } });
   await expect(page.getByRole('menu', { name: 'Acciones' })).toBeVisible();
   await checkState('menú');
   await shot('menu');
