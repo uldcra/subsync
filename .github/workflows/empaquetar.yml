@@ -1,0 +1,136 @@
+# Instaladores de Windows y macOS. Solo se lanza a mano. No publica versiones ni usa secretos.
+# Cada uno se compila en un equipo de su arquitectura: el módulo nativo y libmpv son de la máquina.
+name: Empaquetar
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  empaquetar:
+    name: ${{ matrix.plataforma }}-${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # windows-2022 trae Visual Studio 2022, que es con lo que node-gyp compila el módulo.
+          - { os: windows-2022, plataforma: win32, arch: x64 }
+          - { os: macos-15, plataforma: darwin, arch: arm64 }
+          - { os: macos-15-intel, plataforma: darwin, arch: x64 }
+    runs-on: ${{ matrix.os }}
+    # Homebrew ya no publica binarios nuevos para Intel: allí puede compilar las dependencias.
+    timeout-minutes: 300
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_UPGRADE: '1'
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
+
+    steps:
+      # Con finales CRLF, bash no puede ejecutar los scripts.
+      - name: Conservar los finales de línea
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: npm 11.21.3
+        run: npm install -g npm@11.21.3
+
+      # Se guarda nada más compilar, para no repetirlo si falla un paso posterior.
+      - name: Recuperar libmpv
+        id: libmpv
+        uses: actions/cache/restore@v6
+        with:
+          path: vendor/libmpv/${{ matrix.plataforma }}-${{ matrix.arch }}
+          key: libmpv-${{ matrix.os }}-${{ hashFiles('scripts/libmpv/**') }}
+
+      # MSYS2 solo entra en el PATH de sus propios pasos: node-gyp sigue usando MSVC.
+      - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows' && steps.libmpv.outputs.cache-hit != 'true'
+        with:
+          msystem: CLANG64
+          update: true
+          install: >-
+            make diffutils git curl tar xz
+            mingw-w64-clang-x86_64-clang
+            mingw-w64-clang-x86_64-lld
+            mingw-w64-clang-x86_64-llvm-tools
+            mingw-w64-clang-x86_64-pkgconf
+            mingw-w64-clang-x86_64-meson
+            mingw-w64-clang-x86_64-ninja
+            mingw-w64-clang-x86_64-nasm
+            mingw-w64-clang-x86_64-libass
+            mingw-w64-clang-x86_64-dav1d
+            mingw-w64-clang-x86_64-zlib
+            mingw-w64-clang-x86_64-angleproject
+
+      - name: Compilar libmpv (Windows)
+        if: runner.os == 'Windows' && steps.libmpv.outputs.cache-hit != 'true'
+        shell: msys2 {0}
+        run: bash scripts/libmpv/build-windows.sh
+
+      - name: Compilar libmpv (macOS)
+        if: runner.os == 'macOS' && steps.libmpv.outputs.cache-hit != 'true'
+        run: |
+          brew install meson ninja pkgconf nasm libass dav1d
+          bash scripts/libmpv/build-macos.sh
+
+      - name: Guardar libmpv
+        if: steps.libmpv.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: vendor/libmpv/${{ matrix.plataforma }}-${{ matrix.arch }}
+          key: ${{ steps.libmpv.outputs.cache-primary-key }}
+
+      - name: Dependencias
+        run: npm ci
+
+      - name: Empaquetar (Windows)
+        if: runner.os == 'Windows'
+        run: npm run package -- --win --x64 --publish never
+
+      - name: Empaquetar (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          minimo="$(sed -n 's/^macos-min: //p' vendor/libmpv/darwin-${{ matrix.arch }}/MANIFEST.txt)"
+          # Con tres cifras: electron-builder leería «15.0» como un número.
+          npm run package -- --mac --${{ matrix.arch }} --publish never \
+            -c.mac.minimumSystemVersion="$minimo.0"
+
+      # electron-builder solo avisa si falta algo de extraResources: se comprueba aquí.
+      - name: Revisar el paquete (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          recursos=release/win-unpacked/resources
+          test -f "$recursos/libmpv/libmpv-2.dll"
+          test -f "$recursos/libmpv/MANIFEST.txt"
+          test -f "$recursos/app.asar.unpacked/node_modules/electron-libmpv/build/Release/electron-libmpv.node"
+
+      - name: Revisar el paquete (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          app="release/mac-arm64/SubSync.app"
+          [ "${{ matrix.arch }}" = arm64 ] || app="release/mac/SubSync.app"
+          recursos="$app/Contents/Resources"
+          test -f "$recursos/libmpv/libmpv.2.dylib"
+          test -f "$recursos/libmpv/MANIFEST.txt"
+          test -f "$recursos/app.asar.unpacked/node_modules/electron-libmpv/build/Release/electron-libmpv.node"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          python3 -I -c 'import ctypes, sys; ctypes.CDLL(sys.argv[1])' "$recursos/libmpv/libmpv.2.dylib"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SubSync-${{ matrix.plataforma }}-${{ matrix.arch }}
+          path: |
+            release/*.exe
+            release/*.dmg
+          if-no-files-found: error

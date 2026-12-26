@@ -57,6 +57,11 @@ Falta decidir cómo se ofrecerá ese código fuente en una distribución real. L
 
 ## Windows y macOS
 
-**Sin elegir ni revisar.** No hay en `vendor/` ninguna biblioteca para estos sistemas (solo existe `vendor/libmpv/linux-x64/`), ni licencias ni MANIFEST. `electron/paths.ts` y `electron-builder.yml` esperan `vendor/libmpv/win32-x64/libmpv-2.dll` y `vendor/libmpv/darwin-arm64/libmpv.2.dylib`, pero esas carpetas no existen. Cualquier licencia de estas bibliotecas debe revisarse antes de distribuir.
+**Sin revisar hasta tener una compilación real.** No hay en `vendor/` ninguna biblioteca para estos sistemas (solo existe `vendor/libmpv/linux-x64/`), ni licencias ni MANIFEST. Las bibliotecas que compilan `scripts/libmpv/build-windows.sh` y `build-macos.sh` son las de sus listas cerradas (`is_reviewed` en el primero, `add_formula` en el segundo). Una biblioteca nueva detiene la compilación hasta revisar su licencia.
 
-Electron (MIT) y electron-libmpv (MIT) son los mismos paquetes npm para todas las plataformas, pero sus binarios de Windows y macOS no se han revisado.
+- Las versiones de libmpv, FFmpeg y libplacebo son las de `scripts/libmpv/versions.sh`, las mismas en los tres sistemas. Las versiones y los textos de las demás bibliotecas solo se conocerán al compilar, en `MANIFEST.txt` y `licenses/` de cada carpeta `vendor/libmpv/<plataforma>/`.
+- De gettext solo se admite libintl (LGPL 2.1). El resto de gettext es GPL y detiene la compilación.
+- FreeType se usa con la licencia FTL. La FTL pide citar FreeType en la documentación, así que hay que añadir esta mención a la documentación de la app: «Partes de este software son copyright © The FreeType Project (www.freetype.org). Todos los derechos reservados.»
+- Electron (MIT) y electron-libmpv (MIT) son los mismos paquetes npm para todas las plataformas, pero sus binarios de Windows y macOS no se han revisado.
+
+No dar por cumplido M-5 hasta tener esas carpetas y revisar sus textos.

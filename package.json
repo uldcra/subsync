@@ -5,7 +5,7 @@
     "postinstall": "node scripts/patch-engine.mjs",
     "ng": "ng",
     "start": "npm run build:dev && electron .",
-    "motor": "npm run build:electron && SUBSYNC_LAB=1 electron .",
+    "motor": "node scripts/run-lab.mjs",
     "build": "ng build && npm run build:electron",
     "build:dev": "ng build --configuration development && npm run build:electron",
     "build:electron": "node scripts/build-electron.mjs",
@@ -53,5 +53,6 @@
   },
   "main": "dist-electron/main.js",
   "description": "Reproductor de vídeo con dos pistas de subtítulos y editor de desfases",
+  "homepage": "https://github.com/uldcra/subsync",
   "author": "SubSync"
 }

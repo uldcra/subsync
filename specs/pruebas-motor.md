@@ -9,7 +9,7 @@ Cómo se comprueba la entrega 0 (`specs/entregas/0-prueba-motor.md`) y dónde es
 | M-1 | Un MKV con dos audios y subtítulos internos se ve con un botón y un texto HTML encima, y ambos responden | CORRECTA, 2026-12-26, KDE Wayland. 150 fotogramas pintados en 5,00 s, 0 descartados, backend `egl-dmabuf` (textura compartida). Prueba M-1 de `tests/e2e/motor.spec.ts`: el lienzo tiene imagen, el texto y el botón están encima y el botón responde |
 | M-2 | Se cambia de audio, se busca una posición, se pausa y se varía la velocidad | CORRECTA, 2026-12-26, KDE Wayland. Velocidad medida 2,00×. Prueba M-2 de `tests/e2e/motor.spec.ts`: cambio de audio con la posición seguida, salto a 00:30, pausa estable y velocidad 2× frente al reloj |
 | M-3 | Se obtiene la lista de pistas internas, distinguiendo texto de imagen | CORRECTA, 2026-12-26, KDE Wayland. Prueba M-3 de `tests/e2e/motor.spec.ts`: audios `eng` y `spa`; subtítulos `spa` y `eng` como texto y `fre` como imagen |
-| M-4 | Funciona empaquetada | NO CUMPLE, 2026-12-26, Ubuntu 26.04, KDE Wayland. Las 47 e2e de desarrollo (reproductor y subtítulos, pantalla virtual) pasan también contra `release/linux-unpacked/subsync`, pero en Ubuntu 24.04 o posterior el AppImage corre sin sandbox de Chromium (AppRun añade `--no-sandbox`). Fuera de VS Code, `release/linux-unpacked/subsync` no arranca por el SUID sandbox. Ver «Problema abierto: sandbox» |
+| M-4 | Funciona empaquetada | NO CUMPLE, 2026-12-26, Ubuntu 26.04, KDE Wayland. Las 47 e2e de desarrollo (reproductor y subtítulos, pantalla virtual) pasan también contra `release/linux-unpacked/subsync`, pero en Ubuntu 24.04 o posterior el AppImage corre sin sandbox de Chromium (AppRun añade `--no-sandbox`). Fuera de VS Code, `release/linux-unpacked/subsync` no arranca por el SUID sandbox. El `.deb` con perfil de AppArmor es la salida elegida, pero no se ha instalado para probarlo: sigue sin cumplir. Ver «Problema abierto: sandbox» |
 | M-5 | Se conoce la licencia de cada binario que se distribuiría | PENDIENTE DE COMPLETAR |
 
 Prueba de aislamiento (`tests/e2e/motor.spec.ts`, fuera de M-1 a M-5): CORRECTA, 2026-12-26, KDE Wayland. La página no tiene `require` ni `process`, el puente solo expone funciones y `platform` como texto, no hay `--no-sandbox`, el proceso de la página tiene filtro seccomp activo (`Seccomp: 2`) y `contextIsolation`, `nodeIntegration` y `sandbox` valen `true`, `false` y `true`.
@@ -25,7 +25,7 @@ En Ubuntu 24.04 o posterior, AppArmor restringe los espacios de nombres de usuar
 - Fuera de VS Code, el AppImage arranca, pero AppRun añade `--no-sandbox`. `release/linux-unpacked/subsync` y `electron .` (y `npm start`) no arrancan: «The SUID sandbox helper binary was found, but is not configured correctly».
 - Desde la terminal de VS Code (snap), `npm start` y la carpeta arrancan con sandbox. El AppImage no arranca por FUSE.
 
-Por eso M-4 no cumple el criterio de la entrega 0, que exige no relajar el sandbox. La salida no está decidida. Una opción es un paquete `.deb`, cuya instalación añade un perfil de AppArmor (plantilla de electron-builder); pide un correo de contacto y una web en `package.json`.
+Por eso M-4 no cumple el criterio de la entrega 0, que exige no relajar el sandbox. La salida elegida es un paquete `.deb`, que instala un perfil de AppArmor con permiso `userns` para `/opt/SubSync/subsync` (`electron-builder.yml`). Comprobado el 2026-12-26: `apparmor_parser` acepta el perfil y `apt-get install -s` resuelve las dependencias. Pide glibc 2.38 o posterior. **Pendiente:** instalar el `.deb` de verdad y comprobar que arranca fuera de VS Code. Hasta entonces, M-4 sigue sin cumplir.
 
 ## Cómo repetirlo en Linux
 
@@ -44,16 +44,17 @@ Por eso M-4 no cumple el criterio de la entrega 0, que exige no relajar el sandb
 npm install                 # postinstall: scripts/patch-engine.mjs aplica el parche y recompila electron-libmpv
 npm run build:libmpv        # solo si falta vendor/libmpv/linux-x64/; compila libmpv en un contenedor
 npm run fixtures            # genera tests/fixtures/generated/prueba.mkv e imagen.sup
-npm run motor               # compila Electron y abre el laboratorio (SUBSYNC_LAB=1)
+npm run motor               # compila Electron y abre el laboratorio (SUBSYNC_LAB=1, scripts/run-lab.mjs)
 npm run e2e                 # ng build + playwright test sobre tests/e2e/
-npm run package             # ng build + electron-builder (AppImage, salida en release/)
+npm run package             # ng build + electron-builder (.deb y AppImage, salida en release/)
 npm run e2e:package         # empaqueta y lanza la e2e contra release/linux-unpacked/subsync
 ```
 
 - `npm run motor` abre `electron/lab/index.html`, con los botones «Botón sobre el vídeo», «Abrir vídeo», «Reproducir o pausar» e «Ir a 00:30». Las comprobaciones M-1 a M-3 se hacen a mano con esa ventana. **Por documentar** el orden exacto de los pasos.
 - `npm run e2e` ejecuta las tres de `tests/e2e/` (motor, reproductor y subtítulos) con `playwright.config.ts` de la raíz. La del motor necesita una pantalla real. Necesita `tests/fixtures/generated/prueba.mkv`.
-- `npm run package` usa `electron-builder.yml`. Ese archivo no define firma ni notarización. Linux genera AppImage.
-- `npm run e2e:package` espera `release/linux-unpacked/subsync`. Comprobado el 2026-12-26: tras `npm run package` esa carpeta existe, y las 47 e2e de desarrollo pasan contra ella (`SUBSYNC_APP`). Las pruebas del motor (`motor.spec.ts`) no se han pasado contra la empaquetada.
+- `npm run package` usa `electron-builder.yml`. En Linux genera `release/subsync_0.0.0_amd64.deb` y `release/SubSync-0.0.0.AppImage`. Antes de empaquetar, `scripts/check-libmpv.mjs` (`beforePack`) se detiene si falta la libmpv del sistema de destino, sus licencias o un MANIFEST sin GPL. Probado pidiendo Windows y macOS sin tenerla. Ese archivo no define firma ni notarización en Linux.
+- `npm run e2e:package` espera `release/linux-unpacked/subsync`. Comprobado el 2026-12-26: tras `npm run package` esa carpeta existe, y las 47 e2e de desarrollo pasan contra ella (`SUBSYNC_APP`). Estas pruebas **no comprueban el sandbox**: Playwright lanza la app con `--no-sandbox` (`tests/e2e/app.ts` no usa `chromiumSandbox`). `motor.spec.ts` sí lo comprueba, pero solo en desarrollo: usa el laboratorio, que no existe en la empaquetada (T-11).
+- Instalar el `.deb`: `sudo apt install ./release/subsync_0.0.0_amd64.deb`. Desinstalar: `sudo apt remove subsync`. **NO COMPROBADO:** la instalación real y el arranque con sandbox fuera de VS Code. Es lo que falta para M-4.
 
 ## Windows
 
@@ -62,19 +63,21 @@ npm run e2e:package         # empaqueta y lanza la e2e contra release/linux-unpa
 Datos del repositorio:
 
 - `electron/paths.ts` busca la biblioteca así: en desarrollo, `vendor/libmpv/win32-x64/libmpv-2.dll`; empaquetada, `resources/libmpv/libmpv-2.dll`. Además, en desarrollo, la variable `SUBSYNC_LIBMPV` puede apuntar a otra compilación.
-- `scripts/libmpv/` solo compila para Linux (`build.sh` usa podman o docker y el Containerfile es Ubuntu).
-- `electron-builder.yml` copia `vendor/libmpv/win32-${arch}` a `libmpv` dentro de los recursos y empaqueta con NSIS.
+- `scripts/libmpv/build-windows.sh` compila libmpv LGPL para Windows x64 (MSYS2, CLANG64). `build.sh` sigue siendo solo para Linux (podman o docker, Containerfile de Ubuntu).
+- `scripts/libmpv/versions.sh` es común a los tres sistemas; `common.sh`, solo a Windows y macOS. El script de Windows falla si el resultado no es LGPL o si aparece una DLL de terceros no revisada (`specs/licencias.md`).
+- `electron-builder.yml` copia `vendor/libmpv/win32-${arch}` a `libmpv` dentro de los recursos y empaqueta con NSIS x64, sin firmar (SmartScreen avisará).
+- `.github/workflows/empaquetar.yml` compila y empaqueta el NSIS en `windows-2022`. Solo arranque manual; no se ha lanzado nunca.
 - El README de electron-libmpv dice que en Windows el backend es ANGLE/D3D11 (con fallback a WGL) y que `libmpv-2.dll` puede ir junto al ejecutable, en `resources` o en el `PATH`. Requisito de compilación: Visual Studio Build Tools con «Desktop development with C++».
 
 Pasos:
 
-1. Instalar Node y npm, y las herramientas de compilación de C++ si el addon no llega ya compilado. **Por averiguar** si `electron-libmpv` trae el `.node` precompilado para Windows. `scripts/patch-engine.mjs` sí escribe el parche en cualquier sistema, pero solo recompila en Linux.
-2. Obtener `libmpv-2.dll` y colocarlo en `vendor/libmpv/win32-x64/`. **Por averiguar** de dónde obtenerlo y con qué licencia. El README de electron-libmpv nombra fuentes de binarios, pero no se recomienda ninguna en concreto hasta revisar su licencia (ver `specs/licencias.md`, sin elegir).
+1. Instalar Node y npm, y Visual Studio Build Tools con C++. `electron-libmpv` no trae el `.node` compilado: su `install` es `node-gyp rebuild`. El flujo de GitHub usa `windows-2022`, que trae Visual Studio 2022. `scripts/patch-engine.mjs` sí escribe el parche en cualquier sistema, pero solo recompila en Linux.
+2. Obtener `libmpv-2.dll` y colocarlo en `vendor/libmpv/win32-x64/`. Lo compila `scripts/libmpv/build-windows.sh` en la consola CLANG64 de MSYS2, con los paquetes indicados en el script y las versiones de `versions.sh`. Sin ejecutar nunca. Compila con ANGLE (`egl-angle`) y WGL; el módulo usaría WGL, y la GPU necesitaría `WGL_NV_DX_interop2`. Sin medir 1080p.
 3. `npm install`.
-4. `npm run build:dev` y después `electron .`. **Por averiguar** cómo fijar `SUBSYNC_LAB=1` en cmd o PowerShell: `npm run motor` usa la sintaxis `VAR=valor` de POSIX.
+4. `npm run motor`, que fija `SUBSYNC_LAB=1` sin sintaxis POSIX (`scripts/run-lab.mjs`). Para la app sin el laboratorio, `npm run build:dev` y después `electron .`.
 5. `npm run fixtures` usa `make-video.sh`, que es bash. **Por averiguar** cómo ejecutarlo en Windows y si ffmpeg está en el `PATH`.
 6. Comprobar M-1 a M-5 (lista abajo).
-7. `npm run package` (NSIS). **Por averiguar** la ruta de la app sin instalar para `SUBSYNC_APP`, porque `e2e:package` apunta a una ruta de Linux.
+7. `npm run package -- --win --x64` (NSIS). El flujo de GitHub revisa `release/win-unpacked/resources`, con `libmpv/libmpv-2.dll` y el `.node` desempaquetado. **Por averiguar** la ruta del ejecutable sin instalar para `SUBSYNC_APP`, porque `e2e:package` apunta a una ruta de Linux.
 
 ## macOS
 
@@ -83,19 +86,22 @@ Pasos:
 Datos del repositorio:
 
 - `electron/paths.ts` busca `libmpv.2.dylib` en `vendor/libmpv/darwin-<arch>/`, y en la app empaquetada en `resources/libmpv/`.
-- `electron-builder.yml` copia `vendor/libmpv/darwin-${arch}` y empaqueta como DMG. No define firma ni notarización.
-- Solo existe `vendor/libmpv/darwin-arm64/` como nombre esperado. **Por averiguar** cómo se resuelve `process.arch` en Macs Intel (`darwin-x64`) y si se soporta.
-- El README de electron-libmpv dice: macOS 11.0+, Xcode Command Line Tools para compilar, backend CGL + IOSurface, y que `libmpv.2.dylib` puede ir en `Frameworks` o `Resources`. Cita Homebrew (`brew install mpv`) como fuente de libmpv. **Por averiguar** si ese libmpv es LGPL, porque la app necesita una compilación sin GPL.
+- `electron-builder.yml` copia `vendor/libmpv/darwin-${arch}` y empaqueta como DMG arm64 y x64. Firma ad hoc (`identity: '-'`), sin hardened runtime y sin notarizar. Mínimo macOS 15.0, o el del equipo que compila (`macos-min` en MANIFEST.txt).
+- En el flujo de GitHub, el equipo `macos-15` compila arm64 y `macos-15-intel` compila x64. El flujo comprueba `codesign` y que libmpv carga con `ctypes`. Nunca se ha lanzado.
+- `scripts/libmpv/build-macos.sh` parchea `meson.build` de mpv para compilar `osdep/utils-mac.c` junto a CoreAudio, porque sin Cocoa no se compila. El vídeo se decodifica con `videotoolbox-copy`. Sin medir 1080p.
+- Las carpetas son `vendor/libmpv/darwin-arm64/` y `vendor/libmpv/darwin-x64/`, con el nombre de `process.arch` de Node. El flujo de GitHub tiene un equipo `macos-15-intel` para la de Intel. No se ha comprobado en ninguno de los dos.
+- `scripts/libmpv/build-macos.sh` compila libmpv LGPL con Homebrew (`brew install meson ninja pkgconf nasm libass dav1d`) y Xcode Command Line Tools. No se usa el libmpv de Homebrew (`brew install mpv`), porque es GPL. La compilación no usa Cocoa y lleva un parche de una línea en `meson.build`; ver `decisiones.md` (T-25). Sin ejecutar nunca.
+- En Intel, Homebrew ya no publica binarios nuevos: las dependencias pueden compilarse desde fuente. Riesgo sin comprobar.
 
 Pasos:
 
-1. Instalar Node, npm y Xcode Command Line Tools.
-2. Colocar `libmpv.2.dylib` en `vendor/libmpv/darwin-arm64/`. **Por averiguar** la fuente y la licencia.
-3. `npm install`. Igual que en Windows, el parche se escribe, pero no se recompila fuera de Linux. **Por averiguar** si el addon llega compilado para macOS.
-4. `npm run build:dev` y `electron .`. Para el laboratorio, **por averiguar** la forma de fijar `SUBSYNC_LAB=1`.
+1. Instalar Node, npm, Xcode Command Line Tools y Homebrew.
+2. `bash scripts/libmpv/build-macos.sh`. Deja `libmpv.2.dylib` y su MANIFEST en `vendor/libmpv/darwin-arm64/` (o `darwin-x64/`). Sin ejecutar nunca.
+3. `npm install`. Igual que en Windows, el parche se escribe, pero no se recompila fuera de Linux. El módulo se compila al instalarse (`node-gyp rebuild`); no trae binario.
+4. `npm run motor`, que fija `SUBSYNC_LAB=1` (`scripts/run-lab.mjs`). Para la app sin el laboratorio, `npm run build:dev` y después `electron .`.
 5. `npm run fixtures`. **Por averiguar** si `make-video.sh` y ffmpeg funcionan en macOS.
 6. Comprobar M-1 a M-5.
-7. `npm run package` (DMG). **Por averiguar** la ruta de la app sin instalar.
+7. `npm run package -- --mac --arm64` (o `--x64`) para el DMG. La app sin instalar está en `release/mac-arm64/SubSync.app` (arm64) o `release/mac/SubSync.app` (x64), según el flujo de GitHub. El DMG exige el macOS del equipo que compila (macOS 15 en el flujo). Firma ad hoc sin notarizar: Gatekeeper avisará, y se permite en Privacidad y seguridad.
 
 ## Lista de comprobación M-1 a M-5 (Windows y macOS)
 
@@ -105,6 +111,6 @@ Marcar cada punto con la fecha, la versión de Windows o macOS, la GPU y el resu
 - [ ] **M-2.** Cambiar de audio, buscar una posición, pausar y cambiar la velocidad. Cada acción responde en el vídeo.
 - [ ] **M-3.** La lista de pistas internas aparece y distingue las de texto de las de imagen.
 - [ ] **M-4.** La versión empaquetada hace lo mismo que la de desarrollo. Anotar la ruta del ejecutable empaquetado.
-- [ ] **M-5.** Se ha identificado la licencia de cada binario que se distribuiría, incluida la libmpv de esta plataforma. Ver `specs/licencias.md`: esa parte está sin elegir.
+- [ ] **M-5.** Se ha identificado la licencia de cada binario que se distribuiría, incluida la libmpv de esta plataforma. Ver `specs/licencias.md`: esa parte no está revisada hasta tener una compilación real.
 
 Además, para cumplir el criterio de la entrega 0, anotar si el backend activo es de textura compartida o ha caído a software (`electron-libmpv` lo informa en `initialize()`). Si cae a software, el motor no cumple.

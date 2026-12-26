@@ -3,9 +3,8 @@
 # Salida: /out (bibliotecas a distribuir y manifiesto de licencias).
 set -euo pipefail
 
-FFMPEG_VERSION=8.1.4
-LIBPLACEBO_TAG=v7.387.0
-MPV_TAG=v0.42.0
+# shellcheck source=versions.sh
+source "$(dirname "$0")/versions.sh"
 
 PREFIX=/work/prefix
 export PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig"

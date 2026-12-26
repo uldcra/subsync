@@ -12,6 +12,9 @@ publish: null
 # Recompilarlo aquí podría perderlo. Es Node-API, así que sirve el mismo binario.
 npmRebuild: false
 
+# Se detiene si falta la libmpv del sistema de destino o si no es LGPL.
+beforePack: ./scripts/check-libmpv.mjs
+
 # Solo lo necesario en ejecución. De node_modules, electron-builder añade las dependencias
 # de producción; de ellas se quitan fuentes, cabeceras, ejemplos y restos de compilación.
 files:
@@ -40,22 +43,71 @@ extraResources:
 
 linux:
   category: AudioVideo
-  target: AppImage
+  # El `.deb` instala un perfil de AppArmor que permite el sandbox de Chromium en Ubuntu 24.04
+  # o posterior. El AppImage no puede: allí su lanzador añade `--no-sandbox`.
+  target:
+    - deb
+    - AppImage
+  # Contacto que exige el `.deb`. Es público y no recibe correo.
+  maintainer: SubSync <uldcra@users.noreply.github.com>
   # Sin `--no-sandbox` en el acceso directo del escritorio.
   executableArgs: []
   extraResources:
     - from: vendor/libmpv/linux-${arch}
       to: libmpv
 
+deb:
+  # Declarar esta lista sustituye a la de electron-builder: primero la suya, luego lo que
+  # piden Chromium y nuestra libmpv. Los nombres `t64` son los de Ubuntu 24.04 en adelante.
+  depends:
+    - libgtk-3-0t64 | libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0t64 | libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - libc6 (>= 2.38)
+    - libstdc++6
+    - zlib1g
+    - libgbm1
+    - libegl1
+    - libdrm2
+    - libva2
+    - libva-drm2
+    - libpipewire-0.3-0t64 | libpipewire-0.3-0
+    - libpulse0
+    - libasound2t64 | libasound2
+    - libfontconfig1
+    - libfreetype6
+    - libfribidi0
+    - libharfbuzz0b
+
 win:
-  target: nsis
+  # NSIS x64 sin firmar: al instalar, Windows SmartScreen avisará.
+  target:
+    - target: nsis
+      arch: x64
   extraResources:
     - from: vendor/libmpv/win32-${arch}
       to: libmpv
 
 mac:
   category: public.app-category.video
+  # DMG para arm64 y x64. Sin `arch`: cada uno se empaqueta en un equipo de su arquitectura,
+  # porque el módulo nativo y libmpv se compilan para ella.
   target: dmg
+  artifactName: ${productName}-${version}-${arch}.${ext}
+  # Firma ad hoc, sin certificado ni notarización. Sin hardened runtime: con firma ad hoc su
+  # validación de bibliotecas impediría cargar los frameworks de Electron y las dylib.
+  identity: '-'
+  hardenedRuntime: false
+  notarize: false
+  # Las bibliotecas de Homebrew exigen el macOS en el que se compilan (macos-15 en el flujo de
+  # GitHub, que pasa el valor real de MANIFEST.txt).
+  minimumSystemVersion: '15.0'
   extraResources:
     - from: vendor/libmpv/darwin-${arch}
       to: libmpv
