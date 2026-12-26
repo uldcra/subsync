@@ -1,0 +1,147 @@
+<section aria-label="Línea de tiempo">
+  <div class="tools">
+    <div class="group" role="group" aria-label="Qué mover">
+      <span class="caption" aria-hidden="true">Mover</span>
+      @for (scope of scopes; track scope.id) {
+        <button
+          type="button"
+          class="btn btn-chip"
+          [title]="scope.help"
+          [attr.aria-pressed]="subtitles.scope() === scope.id"
+          (click)="setScope(scope.id)"
+        >
+          {{ scope.label }}
+        </button>
+      }
+    </div>
+    <div class="group" role="group" aria-label="Desplazar">
+      @for (nudge of nudges; track nudge.ms) {
+        <button
+          type="button"
+          class="btn nudge"
+          [title]="nudge.title"
+          [disabled]="!subtitles.selectedCue()"
+          (click)="subtitles.shift(nudge.ms)"
+        >
+          {{ nudge.label }}
+        </button>
+      }
+    </div>
+    <button
+      type="button"
+      class="btn"
+      title="La frase elegida empieza en la posición actual del vídeo"
+      [disabled]="!subtitles.selectedCue()"
+      (click)="subtitles.startNow()"
+    >
+      Empieza ahora
+    </button>
+    <div class="group end">
+      <button
+        type="button"
+        class="btn btn-plain nudge"
+        [disabled]="!subtitles.canUndo()"
+        (click)="subtitles.undo()"
+      >
+        Deshacer
+      </button>
+      <button
+        type="button"
+        class="btn btn-plain nudge"
+        [disabled]="!subtitles.canRedo()"
+        (click)="subtitles.redo()"
+      >
+        Rehacer
+      </button>
+      <button
+        type="button"
+        class="btn btn-icon zoom"
+        aria-label="Alejar la línea de tiempo"
+        title="Alejar"
+        [disabled]="!canZoomOut()"
+        (click)="zoomOut()"
+      >
+        −
+      </button>
+      <button
+        type="button"
+        class="btn btn-icon zoom"
+        aria-label="Acercar la línea de tiempo"
+        title="Acercar"
+        [disabled]="!canZoomIn()"
+        (click)="zoomIn()"
+      >
+        +
+      </button>
+    </div>
+  </div>
+
+  <p class="help" role="status" [class.warning]="subtitles.notice()">{{ help() }}</p>
+
+  <div class="body">
+    <div class="names">
+      @for (lane of lanes(); track lane.key) {
+        <div class="name" [class.editing]="lane.editing" [title]="lane.name">
+          <span class="dot" aria-hidden="true" [style.background-color]="lane.color"></span>
+          <span class="name-text">{{ lane.name }}</span>
+        </div>
+      } @empty {
+        <div class="name">Sin pistas</div>
+      }
+    </div>
+
+    <div #scroller class="scroller" (scroll)="onScroll()" (wheel)="onWheel($event)">
+      <div
+        #content
+        class="content"
+        [style.width.px]="width()"
+        (pointerdown)="onBackgroundPointerDown($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="onPointerUp($event)"
+        (pointercancel)="onPointerLost($event)"
+        (lostpointercapture)="onPointerLost($event)"
+      >
+        @for (tick of ticks(); track tick.ms) {
+          <div class="tick" aria-hidden="true" [style.left.px]="tick.left">{{ tick.label }}</div>
+        }
+        @for (lane of lanes(); track lane.key; let laneIndex = $index) {
+          <div
+            class="lane"
+            role="group"
+            [attr.aria-label]="'Pista ' + lane.name + '. Flechas para cambiar de frase'"
+            [attr.data-lane]="laneIndex"
+            [style.--track]="lane.color"
+          >
+            @for (block of lane.blocks; track block.id) {
+              <button
+                type="button"
+                class="block"
+                [class.selected]="block.selected"
+                [class.moving]="block.moving"
+                [style.left.px]="block.left"
+                [style.width.px]="block.width"
+                [tabindex]="block.tab ? 0 : -1"
+                [attr.data-id]="block.id"
+                [attr.aria-label]="block.label"
+                [attr.aria-current]="block.selected ? 'true' : null"
+                (pointerdown)="onBlockPointerDown($event, lane.key, block.id)"
+                (click)="onBlockClick($event, lane.key, block.id)"
+                (keydown)="onBlockKeydown($event, lane.key, block.id)"
+                (focus)="onBlockFocus(lane.key, block.id)"
+              >
+                <span class="grip left" aria-hidden="true"></span>
+                <span class="block-text">{{ block.text }}</span>
+                <span class="grip right" aria-hidden="true"></span>
+              </button>
+            }
+          </div>
+        }
+        <div
+          class="head"
+          aria-hidden="true"
+          [style.transform]="'translateX(' + headX() + 'px)'"
+        ></div>
+      </div>
+    </div>
+  </div>
+</section>

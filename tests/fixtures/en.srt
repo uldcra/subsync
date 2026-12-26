@@ -1,0 +1,15 @@
+1
+00:00:02,000 --> 00:00:04,600
+Do you see the light? Still on.
+
+2
+00:00:05,200 --> 00:00:08,100
+It has been like that since winter.
+
+3
+00:00:09,400 --> 00:00:12,000
+Nobody goes up to tend it now.
+
+4
+00:00:13,100 --> 00:00:16,400
+Then who lights it?

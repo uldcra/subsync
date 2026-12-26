@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>SubSync: corregir una pista</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#9cc7ff}a:hover{color:#c4deff}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; background: #17191c; color: #eceef1; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 14px; line-height: 1.4; color-scheme: dark">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 16px; background: #202327">
+<h1 style="margin: 0; font-size: 15px; font-weight: 600">el-faro.mkv</h1>
+<span style="flex: 1; color: #a9b0ba">{{ summary }}</span>
+<button type="button" onClick="{{ toggleKeys }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 12px; border: 0; background: transparent; color: #eceef1">Atajos</button>
+<button type="button" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 14px; border: 1px solid #6d747f; background: transparent; color: #eceef1">Abrir vídeo</button>
+</header>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap">
+<main data-stage="1" onContextMenu="{{ openMenuAt }}" style="position: relative; flex: 999 1 560px; min-width: 0; min-height: 420px; overflow: hidden; background: #0b1622">
+<svg aria-hidden="true" viewBox="0 0 1360 760" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%">
+<rect width="1360" height="760" fill="#12283b"></rect>
+<rect y="250" width="1360" height="200" fill="#1b3a50"></rect>
+<rect y="370" width="1360" height="80" fill="#2a5063"></rect>
+<circle cx="380" cy="150" r="34" fill="#dfe6dc"></circle>
+<polygon points="884,214 0,60 0,330" fill="#f3e7b0" opacity="0.2"></polygon>
+<polygon points="916,214 1360,150 1360,290" fill="#f3e7b0" opacity="0.2"></polygon>
+<rect y="450" width="1360" height="310" fill="#0d2030"></rect>
+<path d="M60 500h180M340 530h260M120 580h320M520 610h200M40 660h240M380 690h300" stroke="#2f5568" stroke-width="4" stroke-linecap="round"></path>
+<path d="M640 760 L720 560 L800 500 L870 462 L960 456 L1080 500 L1210 540 L1360 560 L1360 760 Z" fill="#08121b"></path>
+<polygon points="870,466 930,466 919,240 881,240" fill="#d8d3c4"></polygon>
+<polygon points="876,340 924,340 927,400 873,400" fill="#9c4238"></polygon>
+<rect x="872" y="232" width="56" height="9" fill="#08121b"></rect>
+<rect x="884" y="198" width="32" height="34" fill="#f6e49a"></rect>
+<polygon points="878,198 922,198 900,172" fill="#9c4238"></polygon>
+<rect x="985" y="428" width="92" height="66" fill="#142735"></rect>
+<polygon points="974,430 1088,430 1031,392" fill="#08121b"></polygon>
+<rect x="1020" y="446" width="20" height="22" fill="#e9b95a"></rect>
+</svg>
+<button type="button" aria-label="Reproducir o pausar" onClick="{{ stageClick }}" style="position: absolute; inset: 0; border: 0; background: transparent; cursor: pointer"></button>
+
+<sc-for list="{{ lines }}" as="l" hint-placeholder-count="2">
+<div style="position: absolute; left: 0; right: {{ linesRight }}; top: {{ l.top }}; bottom: {{ l.bottom }}; display: flex; justify-content: center; padding: 0 24px; pointer-events: none">
+<sc-if value="{{ l.whole }}" hint-placeholder-val="{{ true }}">
+<button type="button" title="Pulsa para corregirlo" onClick="{{ l.edit }}" style="pointer-events: auto; border: 2px solid {{ l.ring }}; border-radius: 5px; padding: 6px 16px; background: rgba(0,0,0,0.76); color: {{ l.color }}; font: inherit; font-size: {{ fontSize }}; font-weight: 500; line-height: 1.3; cursor: pointer">{{ l.text }}</button>
+</sc-if>
+<sc-if value="{{ l.split }}" hint-placeholder-val="{{ false }}">
+<div style="pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; padding: 6px 12px; border-radius: 5px; background: rgba(0,0,0,0.76)">
+<sc-for list="{{ l.words }}" as="w" hint-placeholder-count="4">
+<button type="button" title="Consultar esta palabra" onClick="{{ w.pick }}" style="border: 0; border-radius: 4px; padding: 0 4px; background: {{ w.bg }}; color: {{ w.color }}; font: inherit; font-size: {{ fontSize }}; font-weight: 500; line-height: 1.3; cursor: pointer">{{ w.text }}</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+
+<sc-if value="{{ cardOpen }}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="Palabra consultada" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 380px; max-width: calc(100% - 32px); box-sizing: border-box; padding: 18px 20px; border-radius: 8px; background: #2b2f35; box-shadow: 0 12px 32px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px"><h2 style="margin: 0; font-size: 26px; font-weight: 600; line-height: 1.2">{{ card.word }}</h2><span style="color: #b4bac3">{{ card.lang }}</span></div>
+<div style="font-size: 15px">{{ card.phrase }}</div>
+<div style="color: #b4bac3">Guardada en tu vocabulario</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px"><a href="{{ card.url }}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; min-height: 44px">Ver significado en internet</a><button type="button" onClick="{{ resume }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 16px; border: 0; background: #eceef1; color: #17191c; font-weight: 600">Seguir viendo</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: {{ menuLeft }}; top: {{ menuTop }}; width: 324px; padding: 6px; box-sizing: border-box; border-radius: 8px; background: #2b2f35; box-shadow: 0 12px 32px rgba(0,0,0,0.5)">
+<sc-for list="{{ menuItems }}" as="it" hint-placeholder-count="6">
+<button type="button" onClick="{{ it.act }}" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 12px; border: 0; border-radius: 5px; background: {{ it.bg }}; color: #eceef1; font: inherit; text-align: left; cursor: pointer"><span>{{ it.label }}</span><span style="font-size: 12px; color: #b4bac3">{{ it.hint }}</span></button>
+</sc-for>
+<div style="padding: 8px 12px 2px; color: #b4bac3; font-size: 13px">Velocidad</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0 4px">
+<sc-for list="{{ speeds }}" as="v" hint-placeholder-count="7"><button type="button" onClick="{{ v.pick }}" aria-pressed="{{ v.on }}" style="height: 40px; padding: 0; border: 0; border-radius: 5px; background: {{ v.bg }}; color: {{ v.color }}; font: inherit; font-size: 13px; cursor: pointer">{{ v.label }}</button></sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ panelOpen }}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="Pistas" style="position: absolute; right: 12px; bottom: 12px; width: 480px; max-width: calc(100% - 24px); max-height: calc(100% - 24px); overflow-y: auto; box-sizing: border-box; padding: 16px; border-radius: 8px; background: #2b2f35; box-shadow: 0 12px 32px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 14px">
+<div><h2 style="margin: 0 0 6px; font-size: 15px; font-weight: 600">Audio</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{ audios }}" as="a" hint-placeholder-count="2"><button type="button" onClick="{{ a.pick }}" aria-pressed="{{ a.on }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 14px; border: 0; background: {{ a.bg }}; color: {{ a.color }}; font-weight: 500">{{ a.label }}</button></sc-for></div></div>
+<sc-for list="{{ slots }}" as="s" hint-placeholder-count="2">
+<div><h2 style="margin: 0 0 6px; font-size: 15px; font-weight: 600">{{ s.title }}</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{ s.options }}" as="o" hint-placeholder-count="4"><button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 14px; border: 0; background: {{ o.bg }}; color: {{ o.color }}; font-weight: 500">{{ o.label }}</button></sc-for></div>
+<sc-if value="{{ s.used }}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; margin-top: 2px"><span style="color: #b4bac3; margin-right: 6px">Color</span><sc-for list="{{ s.colors }}" as="c" hint-placeholder-count="5"><button type="button" aria-label="{{ c.name }}" title="{{ c.name }}" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="width: 44px; height: 44px; padding: 0; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer"><span style="width: 22px; height: 22px; border-radius: 4px; background: {{ c.hex }}; outline: 2px solid {{ c.ring }}; outline-offset: 3px"></span></button></sc-for></div></sc-if></div>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" onClick="{{ swap }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 14px; border: 1px solid #6d747f; background: transparent; color: #eceef1">Intercambiar arriba y abajo</button><button type="button" onClick="{{ importTrack }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 14px; border: 1px solid #6d747f; background: transparent; color: #eceef1">Importar archivo</button></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-top: 12px; border-top: 1px solid #454b54"><span>Tamaño de ambos</span><button type="button" aria-label="Reducir el texto" onClick="{{ smaller }}" style="flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #eceef1; font: inherit; font-size: 20px; cursor: pointer; display: grid; place-items: center">−</button><span style="font-family: 'IBM Plex Mono', monospace; min-width: 38px; text-align: center">{{ sizeLabel }}</span><button type="button" aria-label="Aumentar el texto" onClick="{{ bigger }}" style="flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #eceef1; font: inherit; font-size: 20px; cursor: pointer; display: grid; place-items: center">+</button><button type="button" onClick="{{ saveSize }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 12px; border: 0; background: transparent; color: #eceef1">{{ saveSizeLabel }}</button><button type="button" onClick="{{ resetSize }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 12px; border: 0; background: transparent; color: #eceef1">Restablecer</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ keysOpen }}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="Atajos de teclado" style="position: absolute; right: 12px; top: 12px; width: 380px; max-width: calc(100% - 24px); max-height: calc(100% - 24px); overflow-y: auto; box-sizing: border-box; padding: 16px 18px; border-radius: 8px; background: #2b2f35; box-shadow: 0 12px 32px rgba(0,0,0,0.5)">
+<h2 style="margin: 0 0 8px; font-size: 15px; font-weight: 600">Atajos de teclado</h2>
+<sc-for list="{{ keys }}" as="k" hint-placeholder-count="9"><div style="display: flex; justify-content: space-between; gap: 16px; padding: 6px 0"><span>{{ k.what }}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #c3c8d0">{{ k.key }}</span></div></sc-for>
+<div style="margin-top: 8px; color: #b4bac3">En Mac, Cmd en lugar de Ctrl. No actúan mientras escribes.</div>
+</div>
+</sc-if>
+</main>
+
+<sc-if value="{{ editor }}" hint-placeholder-val="{{ true }}">
+<aside aria-label="Editor de subtítulos" style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; background: #1c1f23">
+<div style="padding: 10px 12px; background: #262a2f; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{ tabs }}" as="b" hint-placeholder-count="3"><button type="button" onClick="{{ b.pick }}" aria-pressed="{{ b.on }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 14px; border: 0; background: {{ b.bg }}; color: {{ b.color }}; font-weight: 500; display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 2px; background: {{ b.dot }}; outline: 1px solid #17191c"></span>{{ b.label }}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px"><span style="flex: 1 1 130px; min-width: 0"><span style="display: block">{{ edFile }}</span><span style="display: block; font-size: 13px; color: {{ edStatusColor }}">{{ edStatus }}</span></span>
+<sc-if value="{{ external }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ save }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 16px; border: 0; background: #eceef1; color: #17191c; font-weight: 600">Guardar</button></sc-if>
+<button type="button" onClick="{{ saveAs }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 14px; border: 1px solid #6d747f; background: transparent; color: #eceef1">{{ saveAsLabel }}</button></div>
+<label style="display: flex; align-items: center; gap: 8px"><span style="color: #b4bac3">Buscar</span><input type="search" value="{{ query }}" onChange="{{ setQuery }}" style="flex: 1; min-width: 0; height: 38px; box-sizing: border-box; padding: 0 10px; border: 1px solid #5d646e; border-radius: 6px; background: #17191c; color: #eceef1; font: inherit"></label>
+</div>
+<div style="flex: 1 1 0; min-height: 260px; overflow-y: auto; padding: 6px 8px">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="9">
+<div style="border-radius: 6px; background: {{ r.bg }}">
+<button type="button" onClick="{{ r.pick }}" style="display: grid; grid-template-columns: 18px 50px minmax(0, 1fr) auto; gap: 8px; width: 100%; padding: 7px 8px; border: 0; background: transparent; color: #eceef1; font: inherit; text-align: left; cursor: pointer"><span style="color: #a9b0ba">{{ r.num }}</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; line-height: 20px">{{ r.time }}</span><span><span style="display: block">{{ r.text }}</span><span style="display: block; font-size: 13px; color: #a9b0ba">{{ r.other }}</span></span><span style="font-size: 12px; line-height: 20px; color: {{ r.tagColor }}">{{ r.tag }}</span></button>
+<sc-if value="{{ r.open }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 0 8px 10px; display: flex; flex-direction: column; gap: 8px">
+<textarea aria-label="Texto del subtítulo" rows="2" value="{{ r.text }}" onChange="{{ setText }}" style="resize: none; box-sizing: border-box; width: 100%; padding: 8px 10px; border: 1px solid #6d747f; border-radius: 6px; background: #17191c; color: #eceef1; font: inherit; font-size: 15px"></textarea>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ times }}" as="f" hint-placeholder-count="2"><div><div style="font-size: 13px; color: #c3c8d0">{{ f.label }}</div><div style="display: flex; align-items: center; justify-content: space-between; border-radius: 6px; background: #17191c"><button type="button" aria-label="{{ f.lessLabel }}" onClick="{{ f.less }}" style="flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #eceef1; font: inherit; font-size: 20px; cursor: pointer; display: grid; place-items: center">−</button><span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px">{{ f.value }}</span><button type="button" aria-label="{{ f.moreLabel }}" onClick="{{ f.more }}" style="flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #eceef1; font: inherit; font-size: 20px; cursor: pointer; display: grid; place-items: center">+</button></div></div></sc-for></div>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</aside>
+</sc-if>
+
+<sc-if value="{{ vocab }}" hint-placeholder-val="{{ false }}">
+<aside aria-label="Vocabulario" style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; background: #1c1f23">
+<div style="padding: 12px 16px; background: #262a2f; display: flex; flex-direction: column; gap: 8px"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Vocabulario</h2><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{ filters }}" as="q" hint-placeholder-count="2"><button type="button" onClick="{{ q.pick }}" aria-pressed="{{ q.on }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 14px; border: 0; background: {{ q.bg }}; color: {{ q.color }}; font-weight: 500">{{ q.label }}</button></sc-for></div></div>
+<div style="flex: 1 1 0; min-height: 260px; overflow-y: auto; padding: 4px 16px">
+<sc-for list="{{ entries }}" as="e" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 44px; padding: 12px 0; border-bottom: 1px solid #343940"><div><div style="font-size: 18px; font-weight: 600">{{ e.word }}</div><div>{{ e.phrase }}</div><div style="font-size: 13px; color: #a9b0ba; margin-top: 2px">{{ e.where }}</div><button type="button" onClick="{{ e.go }}" style="min-height: 40px; padding: 0; border: 0; background: transparent; color: #9cc7ff; font: inherit; cursor: pointer">{{ e.goLabel }}</button></div><button type="button" aria-label="{{ e.delLabel }}" onClick="{{ e.del }}" style="flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #eceef1; font: inherit; font-size: 20px; cursor: pointer; display: grid; place-items: center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8"><path d="M1 1l10 10M11 1L1 11"></path></svg></button></div>
+</sc-for>
+<sc-if value="{{ noEntries }}" hint-placeholder-val="{{ false }}"><p style="color: #b4bac3">Pulsa una palabra de los subtítulos y aparecerá aquí con su frase.</p></sc-if>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 6px 16px; background: #262a2f"><span style="color: #b4bac3; font-size: 13px">Solo se guarda en este equipo</span><button type="button" onClick="{{ clearWords }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 12px; border: 0; background: transparent; color: #eceef1">{{ clearLabel }}</button></div>
+</aside>
+</sc-if>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 16px; background: #202327">
+<button type="button" onClick="{{ togglePlay }}" aria-label="{{ playLabel }}" style="width: 44px; height: 44px; border: 0; border-radius: 50%; background: #eceef1; color: #17191c; cursor: pointer; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="{{ playIcon }}"></path></svg></button>
+<button type="button" aria-label="Retroceder 5 segundos" onClick="{{ back }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 12px; border: 0; background: transparent; color: #eceef1; padding: 0 8px">−5 s</button>
+<button type="button" aria-label="Avanzar 5 segundos" onClick="{{ forward }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 12px; border: 0; background: transparent; color: #eceef1; padding: 0 8px">+5 s</button>
+<span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px">{{ clock }}</span>
+<input type="range" aria-label="Posición del vídeo" min="0" max="48" step="0.1" value="{{ t }}" onChange="{{ seek }}" style="flex: 1 1 140px; min-width: 100px; height: 44px; accent-color: #eceef1">
+<label style="display: flex; align-items: center; gap: 6px"><svg role="img" aria-label="Volumen" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#eceef1" stroke-width="1.6"><path d="M2 6.5h3L9 3v12l-4-3.500H2zM12 6.500a3.500 3.500 0 0 1 0 5M14 4a7 7 0 0 1 0 10"></path></svg><input type="range" aria-label="Volumen" min="0" max="100" value="{{ volume }}" onChange="{{ setVolume }}" style="width: 80px; height: 44px; accent-color: #eceef1"></label>
+<select aria-label="Velocidad" value="{{ speed }}" onChange="{{ setSpeed }}" style="height: 44px; padding: 0 8px; border: 1px solid #6d747f; border-radius: 6px; background: #202327; color: #eceef1; font: inherit"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1">1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="1.75">1,75×</option><option value="2">2×</option></select>
+<button type="button" onClick="{{ toggleSubs }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 14px; border: 1px solid #6d747f; background: transparent; color: #eceef1">{{ subsLabel }}</button>
+<sc-for list="{{ toggles }}" as="g" hint-placeholder-count="3"><button type="button" onClick="{{ g.pick }}" aria-pressed="{{ g.on }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 14px; border: 0; background: {{ g.bg }}; color: {{ g.color }}; font-weight: 500">{{ g.label }}</button></sc-for>
+<button type="button" aria-label="Pantalla completa" title="Pantalla completa" style="flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #eceef1; font: inherit; font-size: 20px; cursor: pointer; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"></path></svg></button>
+</div>
+
+<sc-if value="{{ editor }}" hint-placeholder-val="{{ true }}">
+<section aria-label="Línea de tiempo" style="padding: 8px 16px 12px; background: #121417; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px"><span style="margin-right: 4px">Mover</span><sc-for list="{{ modes }}" as="m" hint-placeholder-count="4"><button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 14px; border: 0; background: {{ m.bg }}; color: {{ m.color }}; font-weight: 500">{{ m.label }}</button></sc-for></div>
+<div style="display: flex; gap: 4px"><sc-for list="{{ nudges }}" as="n" hint-placeholder-count="4"><button type="button" onClick="{{ n.act }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 14px; border: 1px solid #6d747f; background: transparent; color: #eceef1; padding: 0 10px">{{ n.label }}</button></sc-for></div>
+<button type="button" onClick="{{ startHere }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 14px; border: 1px solid #6d747f; background: transparent; color: #eceef1">Empieza ahora</button>
+<div style="display: flex; gap: 4px; margin-left: auto"><button type="button" onClick="{{ undo }}" disabled="{{ noUndo }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 12px; border: 0; background: transparent; color: #eceef1; padding: 0 8px; color: {{ undoColor }}">Deshacer</button><button type="button" onClick="{{ redo }}" disabled="{{ noRedo }}" style="height: 44px; border-radius: 6px; font: inherit; cursor: pointer; white-space: nowrap; padding: 0 12px; border: 0; background: transparent; color: #eceef1; padding: 0 8px; color: {{ redoColor }}">Rehacer</button><button type="button" aria-label="Alejar la línea de tiempo" onClick="{{ zoomOut }}" style="flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #eceef1; font: inherit; font-size: 20px; cursor: pointer; display: grid; place-items: center">−</button><button type="button" aria-label="Acercar la línea de tiempo" onClick="{{ zoomIn }}" style="flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #eceef1; font: inherit; font-size: 20px; cursor: pointer; display: grid; place-items: center">+</button></div>
+</div>
+<div style="font-size: 13px; color: {{ helpColor }}">{{ help }}</div>
+<div style="display: flex; gap: 8px">
+<div style="flex: none; width: 84px; padding-top: 22px"><sc-for list="{{ lanes }}" as="n" hint-placeholder-count="2"><div style="height: 44px; display: flex; align-items: center; gap: 8px; color: {{ n.labelColor }}"><span style="flex: none; width: 10px; height: 10px; border-radius: 2px; background: {{ n.dot }}"></span>{{ n.name }}</div></sc-for></div>
+<div style="flex: 1; min-width: 0; overflow-x: auto; border-radius: 6px; background: #202327">
+<div data-track="1" onPointerDown="{{ trackDown }}" onPointerMove="{{ trackMove }}" onPointerUp="{{ trackUp }}" onPointerCancel="{{ trackUp }}" style="position: relative; width: {{ zoomWidth }}; padding-top: 22px; touch-action: none; user-select: none">
+<sc-for list="{{ ticks }}" as="k" hint-placeholder-count="10"><div style="position: absolute; left: {{ k.left }}; top: 0; bottom: 0; border-left: 1px solid #343940; padding: 2px 0 0 5px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #a9b0ba; pointer-events: none">{{ k.label }}</div></sc-for>
+<sc-for list="{{ lanes }}" as="n" hint-placeholder-count="2"><div style="position: relative; height: 44px"><sc-for list="{{ n.blocks }}" as="b" hint-placeholder-count="9"><button type="button" aria-label="{{ b.label }}" onPointerDown="{{ b.down }}" onClick="{{ b.pick }}" style="position: absolute; left: {{ b.left }}; width: {{ b.width }}; top: 3px; height: 38px; box-sizing: border-box; padding: 0 10px; border: 2px solid {{ b.border }}; border-radius: 5px; background: {{ b.bg }}; color: {{ b.color }}; font: inherit; font-size: 13px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: grab; touch-action: none"><span aria-hidden="true" style="position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: {{ b.grip }}; cursor: ew-resize"></span>{{ b.text }}<span aria-hidden="true" style="position: absolute; right: 0; top: 0; bottom: 0; width: 7px; background: {{ b.grip }}; cursor: ew-resize"></span></button></sc-for></div></sc-for>
+<div style="position: absolute; left: {{ head }}; top: 0; bottom: 0; width: 2px; background: #ff7a66; pointer-events: none"></div>
+</div>
+</div>
+</div>
+</section>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"inicio":{"editor":"enum","options":["editor","estudio","pistas","menu","atajos"],"default":"editor"},"$preview":{"width":1360,"height":860}}'>
+const DUR = 48;
+const CUES = [
+  [2, 4.6, '¿Ves la luz? Sigue encendida.'],
+  [5.2, 8.1, 'Lleva así desde el invierno.'],
+  [9.4, 12, 'Nadie sube ya a cuidarla.'],
+  [13.1, 16.4, 'Entonces, ¿quién la enciende?'],
+  [18, 21.2, 'Eso mismo preguntó tu padre.'],
+  [22.5, 25, 'Y una noche fue a mirar.'],
+  [27.3, 30.4, 'Volvió al amanecer, sin decir nada.'],
+  [32, 35.6, 'Desde entonces deja la puerta abierta.'],
+  [38, 41.5, 'Hoy subimos nosotros.']
+];
+const TXT = {
+  en: ['Do you see the light? Still on.', 'It has been like that since winter.', 'Nobody goes up to tend it now.', 'Then who lights it?', 'Your father asked the same.', 'And one night he went to look.', 'He came back at dawn, saying nothing.', 'He has left the door open ever since.', 'Today we are going up.'],
+  ca: ['Veus la llum? Encara està encesa.', 'Està així des de l’hivern.', 'Ja no puja ningú a cuidar-la.', 'Llavors, qui l’encén?', 'Això mateix va preguntar ton pare.', 'I una nit va anar a mirar.', 'Va tornar a l’alba, sense dir res.', 'Des d’aleshores deixa la porta oberta.', 'Hui pugem nosaltres.'],
+  fr: ['Tu vois la lumière ? Elle brille encore.', 'C’est comme ça depuis l’hiver.', 'Plus personne ne monte la garder.', 'Alors, qui l’allume ?', 'Ton père a demandé la même chose.', 'Et une nuit, il est allé voir.', 'Il est revenu à l’aube, sans un mot.', 'Depuis, il laisse la porte ouverte.', 'Aujourd’hui, c’est nous qui montons.']
+};
+
+const COLORS = [['#ffffff', 'Blanco'], ['#f5d547', 'Amarillo'], ['#7fdcf0', 'Celeste'], ['#9be08a', 'Verde'], ['#ffb38a', 'Naranja']];
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+const KEYS = [['Abrir vídeo', 'Ctrl + O'], ['Reproducir o pausar', 'Espacio'], ['Retroceder o avanzar', '← / →'], ['Texto más grande o pequeño', '+ / −'], ['Pantalla completa', 'F'], ['Guardar la pista', 'Ctrl + S'], ['Guardar como', 'Ctrl + Mayús + S'], ['Deshacer', 'Ctrl + Z'], ['Rehacer', 'Ctrl + Mayús + Z'], ['Zoom de la línea de tiempo', 'Ctrl + rueda']];
+const HELP = {
+  uno: 'Solo se mueve la frase elegida. Si adelanta a otra, la lista se reordena.',
+  siguientes: 'Se mueven la frase elegida y todas las que van detrás. La otra pista no cambia.',
+  todos: 'Se desplaza la pista entera. La otra pista no cambia.',
+  puntos: 'La primera frase queda fija y el resto se estira o encoge. Útil si el desfase va creciendo.'
+};
+const r3 = (n) => Math.round(n * 1000) / 1000;
+const r2 = (n) => Math.round(n * 100) / 100;
+const pad = (n, l) => String(n).padStart(l, '0');
+const short = (s) => pad(Math.floor(s / 60), 2) + ':' + pad(Math.floor(s % 60), 2);
+const full = (s) => { const m = Math.round(s * 1000); return pad(Math.floor(m / 60000), 2) + ':' + pad(Math.floor(m % 60000 / 1000), 2) + ',' + pad(m % 1000, 3); };
+const dec = (n) => String(n).replace('.', ',');
+const byStart = (a, b) => a.start - b.start || a.id - b.id;
+const pct = (s) => (s / DUR * 100) + '%';
+function shift(base, id, mode, d) {
+  const cur = base.find((c) => c.id === id);
+  const first = base.slice().sort(byStart)[0];
+  if (mode === 'puntos' && id !== first.id) {
+    const span = cur.start - first.start || 1, k = Math.max(0.2, (span + d) / span);
+    return base.map((c) => { const s = r3(first.start + (c.start - first.start) * k); return { ...c, start: s, end: r3(s + c.end - c.start) }; });
+  }
+  const moves = (c) => mode === 'uno' ? c.id === id : mode === 'siguientes' ? c.start >= cur.start : true;
+  const dd = Math.max(d, -Math.min(...base.filter(moves).map((c) => c.start)));
+  return base.map((c) => moves(c) ? { ...c, start: r3(c.start + dd), end: r3(c.end + dd) } : c);
+}
+const mk = (id, name, file, color) => ({ id, name, file, color, sel: 4, past: [], future: [], dirty: false,
+  cues: CUES.map((c, i) => ({ id: i + 1, start: c[0], end: c[1], orig: c[0], text: TXT[id] ? TXT[id][i] : c[2] })) });
+class Component extends DCLogic {
+  state = {};
+  S() {
+    if (!this._base) {
+      const i = this.props.inicio ?? 'editor';
+      const es = mk('es', 'Español', 'el-faro.es.srt', '#ffffff');
+      es.past = [es.cues]; es.cues = shift(es.cues, 4, 'siguientes', 0.8); es.dirty = true;
+      const study = i === 'estudio';
+      this._base = {
+        tracks: [mk('en', 'English', '', '#f5d547'), es, mk('ca', 'Valencià', '', '#7fdcf0')], top: 'en', bottom: 'es', ed: 'es',
+        side: i === 'editor' ? 'editor' : study ? 'vocab' : '', panel: i === 'pistas', keys: i === 'atajos', menu: i === 'menu' ? { x: 420, y: 170 } : null,
+        t: 14.2, playing: false, visible: true, audio: 'en', volume: 70, speed: 1, size: 1, def: 1, mode: 'siguientes', zoom: 1, query: '', notice: '', saved: '',
+        card: study ? { word: 'lights', lang: 'English', phrase: 'Then who lights it?', code: 'en' } : null, all: false, sure: false,
+        words: [
+          { id: 1, word: 'lights', phrase: 'Then who lights it?', video: 'el-faro.mkv', t: 13.1, day: 'hoy' },
+          { id: 2, word: 'tend', phrase: 'Nobody goes up to tend it now.', video: 'el-faro.mkv', t: 9.4, day: 'hoy' },
+          { id: 3, word: 'tide', phrase: 'We leave with the tide.', video: 'la-marea.mkv', t: 41, day: '22 dic' }
+        ]
+      };
+    }
+    return { ...this._base, ...this.state };
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  play(on) {
+    clearInterval(this.timer);
+    if (on) this.timer = setInterval(() => {
+      const s = this.S(), t = r3(s.t + 0.1 * s.speed);
+      if (t >= DUR) { this.play(false); return; }
+      this.setState({ t });
+    }, 100);
+    this.setState({ playing: on, menu: null, panel: false, keys: false, ...(on ? { card: null } : {}) });
+  }
+  patch(id, fn, more) { this.setState({ tracks: this.S().tracks.map((x) => x.id === id ? { ...x, ...fn(x) } : x), saved: '', ...more }); }
+  change(id, cues, notice) { this.patch(id, (x) => ({ cues, past: x.past.concat([x.cues]).slice(-50), future: [], dirty: true }), { notice: notice || '' }); }
+  renderVals() {
+    const s = this.S(), set = (o) => this.setState(o);
+    const get = (id) => s.tracks.find((x) => x.id === id);
+    const ed = get(s.ed), cues = ed.cues.slice().sort(byStart), sel = ed.cues.find((c) => c.id === ed.sel);
+    const chip = (label, on, pick) => ({ label, on, pick, bg: on ? '#eceef1' : '#383d44', color: on ? '#17191c' : '#eceef1' });
+    const at = (tr) => tr && tr.cues.find((c) => s.t >= c.start && s.t < c.end);
+    const editing = s.side === 'editor';
+    const selectCue = (id, c, t) => this.patch(id, () => ({ sel: c.id }), { ed: id, t: t ?? s.t, notice: '' });
+    const openEditor = () => { const id = s.bottom || s.top || s.ed, c = at(get(id)); this.patch(id, (x) => ({ sel: c ? c.id : x.sel }), { ed: id, side: 'editor', visible: true, menu: null, card: null }); };
+    const lines = ['top', 'bottom'].map((slot) => {
+      const tr = get(s[slot]), c = at(tr);
+      if (!c || !s.visible) return null;
+      return {
+        text: c.text, color: tr.color, top: slot === 'top' ? '24px' : 'auto', bottom: slot === 'top' ? 'auto' : '28px', whole: editing, split: !editing,
+        ring: editing && tr.id === s.ed && c.id === tr.sel ? '#9cc7ff' : 'transparent',
+        edit: () => { this.play(false); selectCue(tr.id, c); },
+        words: c.text.split(' ').map((w) => {
+          const clean = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+          const on = !!s.card && s.card.word === clean && s.card.phrase === c.text;
+          return { text: w, bg: on ? tr.color : 'transparent', color: on ? '#17191c' : tr.color, pick: () => {
+            if (!clean) return;
+            this.play(false);
+            const known = s.words.some((x) => x.word === clean && x.phrase === c.text);
+            set({ card: { word: clean, lang: tr.name, phrase: c.text, code: tr.id }, words: known ? s.words : [{ id: Date.now(), word: clean, phrase: c.text, video: 'el-faro.mkv', t: c.start, day: 'hoy' }].concat(s.words) });
+          } };
+        })
+      };
+    }).filter(Boolean);
+    const put = (slot, id) => { const other = slot === 'top' ? 'bottom' : 'top'; set({ [slot]: id, ...(id && s[other] === id ? { [other]: s[slot] } : {}), visible: true, ...(id ? { ed: id } : {}) }); };
+    const importTrack = () => {
+      const n = s.tracks.length + 1, id = 'x' + n, tr = { ...mk(id, 'Pista ' + n, 'subtitulos-' + n + '.srt', COLORS[(n - 1) % 5][0]) };
+      const slot = !s.bottom ? 'bottom' : !s.top ? 'top' : 'bottom';
+      set({ tracks: s.tracks.concat([tr]), [slot]: id, ed: id, visible: true, menu: null });
+    };
+    const nudge = (d) => () => {
+      const low = d < 0 && s.mode !== 'puntos' && Math.min(...ed.cues.filter((c) => s.mode === 'uno' ? c.id === sel.id : s.mode === 'todos' || c.start >= sel.start).map((c) => c.start)) < -d;
+      this.change(ed.id, shift(ed.cues, sel.id, s.mode, d), low ? 'Se ha llegado al inicio del vídeo: no se puede adelantar más.' : '');
+    };
+    const edge = (key, d) => () => this.change(ed.id, ed.cues.map((c) => c.id !== sel.id ? c : key === 'start' ? { ...c, start: r3(Math.max(0, Math.min(c.end - 0.2, c.start + d))) } : { ...c, end: r3(Math.max(c.start + 0.2, c.end + d)) }));
+    const otherTr = get(s.top === s.ed ? s.bottom : s.top);
+    const pair = (c) => { const o = otherTr && otherTr.id !== s.ed && otherTr.cues.map((x) => [Math.min(x.end, c.end) - Math.max(x.start, c.start), x.text]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0])[0]; return o ? o[1] : ''; };
+    const moves = (tr, c) => tr.id === s.ed && (s.mode === 'uno' ? false : s.mode === 'siguientes' ? c.start >= sel.start : s.mode === 'todos' ? true : c.id !== cues[0].id);
+    const q = s.query.trim().toLowerCase();
+    const item = (label, hint, act, main) => ({ label, hint, act, bg: main ? '#3d434b' : 'transparent' });
+    const words = s.words.filter((w) => s.all || w.video === 'el-faro.mkv');
+    const laneIds = [s.top, s.bottom, s.ed].filter((x, i, a) => x && a.indexOf(x) === i);
+    const side = (id) => () => set({ side: s.side === id ? '' : id, card: null, sure: false });
+    const setSize = (n) => set({ size: r2(Math.max(0.6, Math.min(2, n))) });
+    return {
+      summary: s.visible ? [s.top, s.bottom].filter(Boolean).map((id) => get(id).name).join(' y ') || 'Sin subtítulos' : 'Subtítulos ocultos',
+      lines, linesRight: s.panel ? '492px' : '0px', fontSize: r2(26 * s.size) + 'px',
+      cardOpen: !!s.card && !editing, card: s.card ? { ...s.card, url: 'https://' + (s.card.code === 'es' || s.card.code === 'ca' ? s.card.code : 'en') + '.wiktionary.org/wiki/' + encodeURIComponent(s.card.word.toLowerCase()) } : {},
+      resume: () => this.play(true),
+      stageClick: () => s.menu || s.panel || s.keys || s.card ? set({ menu: null, panel: false, keys: false, card: null }) : this.play(!s.playing),
+      openMenuAt: (e) => { e.preventDefault(); const b = e.currentTarget.getBoundingClientRect(); set({ panel: false, keys: false, card: null, menu: { x: Math.max(8, Math.min(e.clientX - b.left, b.width - 332)), y: Math.max(8, Math.min(e.clientY - b.top, b.height - 340)) } }); },
+      menuOpen: !!s.menu, menuLeft: (s.menu ? s.menu.x : 0) + 'px', menuTop: (s.menu ? s.menu.y : 0) + 'px',
+      menuItems: [
+        item('Corregir este subtítulo', '', openEditor, true),
+        item('Audio y subtítulos…', get(s.audio) ? 'Audio: ' + get(s.audio).name : '', () => set({ panel: true, menu: null })),
+        item('Importar subtítulos…', '.srt', importTrack),
+        item(s.visible ? 'Ocultar subtítulos' : 'Mostrar subtítulos', '', () => set({ visible: !s.visible, menu: null })),
+        item(editing ? 'Cerrar el editor' : 'Abrir el editor', '', () => editing ? set({ side: '', menu: null }) : openEditor()),
+        item('Ver vocabulario', '', () => set({ side: 'vocab', menu: null }))
+      ],
+      speeds: SPEEDS.map((v) => ({ ...chip(dec(v), s.speed === v, () => set({ speed: v })), bg: s.speed === v ? '#eceef1' : 'transparent' })),
+      panelOpen: s.panel,
+      audios: [['en', 'English'], ['es', 'Español']].map(([id, n]) => chip(n, s.audio === id, () => set({ audio: id }))),
+      slots: [['top', 'Subtítulo de arriba'], ['bottom', 'Subtítulo de abajo']].map(([slot, title]) => {
+        const tr = get(s[slot]);
+        return { title, used: !!tr, options: s.tracks.map((x) => chip(x.name, s[slot] === x.id, () => put(slot, x.id))).concat([chip('Ninguno', !tr, () => put(slot, ''))]),
+          colors: COLORS.map(([hex, name]) => ({ hex, name, on: !!tr && tr.color === hex, ring: tr && tr.color === hex ? '#eceef1' : 'transparent', pick: () => this.patch(tr.id, () => ({ color: hex })) })) };
+      }),
+      swap: () => set({ top: s.bottom, bottom: s.top }), importTrack,
+      sizeLabel: dec(s.size) + '×', smaller: () => setSize(s.size - 0.1), bigger: () => setSize(s.size + 0.1),
+      saveSize: () => set({ def: s.size }), saveSizeLabel: s.def === s.size ? 'Es el predeterminado' : 'Guardar como predeterminado', resetSize: () => set({ size: 1, def: 1 }),
+      keysOpen: s.keys, toggleKeys: () => set({ keys: !s.keys, panel: false, menu: null, card: null }), keys: KEYS.map(([what, key]) => ({ what, key })),
+      editor: editing, vocab: s.side === 'vocab',
+      tabs: s.tracks.map((x) => ({ ...chip(x.name + (x.dirty ? ' *' : ''), x.id === s.ed, () => set({ ed: x.id, notice: '', saved: '' })), dot: x.color })),
+      external: !!ed.file, edFile: ed.file || 'Incluida en el vídeo',
+      edStatus: s.saved || (ed.dirty ? 'Cambios sin guardar' : 'Sin cambios'), edStatusColor: ed.dirty && !s.saved ? '#ffc48a' : '#b4bac3',
+      save: () => this.patch(ed.id, () => ({ dirty: false }), { saved: 'Guardado, con copia del original' }),
+      saveAsLabel: ed.file ? 'Guardar como…' : 'Exportar como…', saveAs: () => this.patch(ed.id, () => ({ dirty: false }), { saved: 'Copia guardada en otro archivo' }),
+      query: s.query, setQuery: (e) => set({ query: e.target.value }),
+      rows: cues.map((c, i) => {
+        const over = i > 0 && c.start < cues[i - 1].end, d = r3(c.start - c.orig), on = c.id === ed.sel;
+        return { num: i + 1, time: short(c.start), text: c.text, other: pair(c), tag: over ? 'Se solapa' : d ? (d > 0 ? '+' : '−') + dec(Math.abs(d)) + ' s' : '', tagColor: over ? '#ff9d8a' : '#9cc7ff', bg: on ? '#343a42' : 'transparent', open: on, pick: () => selectCue(ed.id, c, c.start) };
+      }).filter((r) => !q || (r.text + ' ' + r.other).toLowerCase().includes(q)),
+      setText: (e) => { const text = e.target.value; this.patch(ed.id, (x) => ({ dirty: true, cues: x.cues.map((c) => c.id === sel.id ? { ...c, text } : c) })); },
+      times: [
+        { label: 'Empieza', value: full(sel.start), less: edge('start', -0.1), more: edge('start', 0.1), lessLabel: 'Adelantar solo el inicio 0,1 s', moreLabel: 'Retrasar solo el inicio 0,1 s' },
+        { label: 'Termina', value: full(sel.end), less: edge('end', -0.1), more: edge('end', 0.1), lessLabel: 'Adelantar solo el final 0,1 s', moreLabel: 'Retrasar solo el final 0,1 s' }
+      ],
+      filters: [chip('Este vídeo', !s.all, () => set({ all: false })), chip('Todos los vídeos', s.all, () => set({ all: true }))],
+      entries: words.map((w) => { const here = w.video === 'el-faro.mkv'; return { ...w, where: here ? w.day : w.video + ', ' + w.day, goLabel: (here ? 'Ir a ' : 'Abrir en ') + short(w.t), go: () => { if (here) { this.play(false); set({ t: w.t, card: null }); } }, delLabel: 'Borrar ' + w.word, del: () => set({ words: s.words.filter((x) => x.id !== w.id) }) }; }),
+      noEntries: !words.length, clearLabel: s.sure ? 'Pulsa otra vez para borrar' : s.all ? 'Borrar todo' : 'Borrar las de este vídeo',
+      clearWords: () => s.sure ? set({ sure: false, words: s.words.filter((w) => !words.includes(w)) }) : set({ sure: true }),
+      togglePlay: () => this.play(!s.playing), playLabel: s.playing ? 'Pausar' : 'Reproducir', playIcon: s.playing ? 'M4 2h4v14H4zM10 2h4v14h-4z' : 'M5 2l11 7-11 7z',
+      back: () => set({ t: Math.max(0, r3(s.t - 5)) }), forward: () => set({ t: Math.min(DUR, r3(s.t + 5)) }),
+      clock: short(s.t) + ' / 00:48', t: s.t, seek: (e) => set({ t: Number(e.target.value) }),
+      volume: s.volume, setVolume: (e) => set({ volume: Number(e.target.value) }), speed: String(s.speed), setSpeed: (e) => set({ speed: Number(e.target.value) }),
+      toggleSubs: () => set({ visible: !s.visible }), subsLabel: s.visible ? 'Ocultar subtítulos' : 'Mostrar subtítulos',
+      toggles: [chip('Pistas', s.panel, () => set({ panel: !s.panel, menu: null, keys: false, card: null })), chip('Vocabulario', s.side === 'vocab', side('vocab')), chip('Editor', editing, side('editor'))],
+      modes: [['uno', 'Solo esta'], ['siguientes', 'Esta y las siguientes'], ['todos', 'Toda la pista'], ['puntos', 'Dos puntos']].map(([id, label]) => chip(label, s.mode === id, () => set({ mode: id, notice: '' }))),
+      nudges: [-1, -0.1, 0.1, 1].map((d) => ({ label: (d < 0 ? '−' : '+') + dec(Math.abs(d)) + ' s', act: nudge(d) })),
+      startHere: () => this.change(ed.id, shift(ed.cues, sel.id, s.mode, r3(s.t - sel.start))),
+      help: s.notice || HELP[s.mode], helpColor: s.notice ? '#ffc48a' : '#b4bac3',
+      noUndo: !ed.past.length, undoColor: ed.past.length ? '#eceef1' : '#8f96a1', noRedo: !ed.future.length, redoColor: ed.future.length ? '#eceef1' : '#8f96a1',
+      undo: () => this.patch(ed.id, (x) => x.past.length ? { cues: x.past[x.past.length - 1], past: x.past.slice(0, -1), future: [x.cues].concat(x.future), dirty: x.past.length > 1 } : {}, { notice: '' }),
+      redo: () => this.patch(ed.id, (x) => x.future.length ? { cues: x.future[0], future: x.future.slice(1), past: x.past.concat([x.cues]), dirty: true } : {}, { notice: '' }),
+      zoomWidth: s.zoom * 100 + '%', zoomIn: () => set({ zoom: Math.min(6, s.zoom + 1) }), zoomOut: () => set({ zoom: Math.max(1, s.zoom - 1) }),
+      ticks: Array.from({ length: s.zoom > 2 ? 48 : 10 }, (_, i) => s.zoom > 2 ? i : i * 5).map((n) => ({ left: pct(n), label: short(n) })),
+      lanes: laneIds.map((id) => {
+        const tr = get(id), mine = id === s.ed;
+        return { name: tr.name, dot: tr.color, labelColor: mine ? '#eceef1' : '#a9b0ba', blocks: tr.cues.map((c) => {
+          const on = mine && c.id === tr.sel, mv = moves(tr, c);
+          return { left: pct(c.start), width: pct(c.end - c.start), text: c.text, label: tr.name + ': ' + c.text, bg: on ? tr.color : mv ? '#4a505a' : '#343940', border: on || mv ? tr.color : '#343940', color: on ? '#17191c' : '#eceef1', grip: on ? 'rgba(23,25,28,0.35)' : 'transparent',
+            pick: (e) => { if (e.detail === 0) selectCue(id, c, c.start); },
+            down: (e) => {
+              if (e.button) return;
+              e.stopPropagation();
+              const box = e.currentTarget.getBoundingClientRect(), track = e.currentTarget.closest('[data-track]');
+              track.setPointerCapture(e.pointerId);
+              const kind = e.clientX - box.left < 9 ? 'start' : box.right - e.clientX < 9 ? 'end' : 'move';
+              this.drag = { tr: id, id: c.id, x: e.clientX, w: track.getBoundingClientRect().width, base: tr.cues, past: tr.past, kind, moved: false };
+              selectCue(id, c);
+            } };
+        }) };
+      }),
+      trackDown: (e) => { if (e.button) return; const b = e.currentTarget.getBoundingClientRect(); set({ t: r2(Math.max(0, Math.min(DUR, (e.clientX - b.left) / b.width * DUR))) }); },
+      trackMove: (e) => {
+        const g = this.drag;
+        if (!g) return;
+        const d = r2((e.clientX - g.x) / g.w * DUR);
+        if (!g.moved && Math.abs(e.clientX - g.x) < 3) return;
+        g.moved = true;
+        const next = g.kind === 'move' ? shift(g.base, g.id, this.S().mode, d) : g.base.map((c) => c.id !== g.id ? c : g.kind === 'start' ? { ...c, start: r3(Math.max(0, Math.min(c.end - 0.2, c.start + d))) } : { ...c, end: r3(Math.max(c.start + 0.2, c.end + d)) });
+        this.patch(g.tr, () => ({ cues: next, past: g.past.concat([g.base]).slice(-50), future: [], dirty: true }));
+      },
+      trackUp: () => { const g = this.drag; this.drag = null; if (g && !g.moved) set({ t: g.base.find((c) => c.id === g.id).start }); },
+      head: pct(s.t)
+    };
+  }
+}
+</script>
+</body>
+</html>

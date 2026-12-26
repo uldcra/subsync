@@ -1,0 +1,15 @@
+1
+00:00:02,000 --> 00:00:04,600
+¿Ves la luz? Sigue encendida.
+
+2
+00:00:05,200 --> 00:00:08,100
+Lleva así desde el invierno.
+
+3
+00:00:09,400 --> 00:00:12,000
+Nadie sube ya a cuidarla.
+
+4
+00:00:13,100 --> 00:00:16,400
+Entonces, <i>¿quién la enciende?</i>

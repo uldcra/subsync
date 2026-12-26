@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>SubSync: banco de pruebas del motor</title>
+    <link rel="stylesheet" href="lab.css" />
+  </head>
+  <body>
+    <main>
+      <div class="stage">
+        <canvas id="video-surface"></canvas>
+        <p id="overlay-text">Texto HTML encima del vídeo</p>
+        <button id="overlay-button" type="button">Botón sobre el vídeo: 0</button>
+      </div>
+      <div class="controls">
+        <button id="open" type="button">Abrir vídeo</button>
+        <button id="toggle" type="button">Reproducir o pausar</button>
+        <button id="seek" type="button">Ir a 00:30</button>
+        <label>Velocidad <select id="speed"></select></label>
+        <span id="audios"></span>
+      </div>
+      <pre id="info" aria-live="off"></pre>
+    </main>
+    <script src="lab.js"></script>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+# Entorno de compilación de libmpv LGPL para Linux x64.
+# Se usa una Ubuntu antigua a propósito: lo compilado sirve también en las más nuevas.
+FROM docker.io/library/ubuntu:24.04
+
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    build-essential pkg-config meson ninja-build nasm git curl ca-certificates xz-utils patchelf \
+    python3-jinja2 python3-glad \
+    libass-dev libdav1d-dev zlib1g-dev libdisplay-info-dev \
+    libva-dev libdrm-dev libegl-dev libgl-dev libgbm-dev libffmpeg-nvenc-dev \
+    libpipewire-0.3-dev libpulse-dev libasound2-dev

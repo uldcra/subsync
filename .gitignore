@@ -42,3 +42,10 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Binarios y salidas locales
+/vendor
+/dist-electron
+/release
+/tests/fixtures/generated
+/test-results

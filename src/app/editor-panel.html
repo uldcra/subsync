@@ -1,0 +1,126 @@
+@if (editable().length) {
+  <div class="head">
+    <div class="tabs" role="group" aria-label="Pista que se edita">
+      @for (track of editable(); track track.key) {
+        <button
+          type="button"
+          class="btn btn-chip tab"
+          [attr.aria-pressed]="track.key === editingKey()"
+          (click)="subtitles.edit(track.key)"
+        >
+          <span class="dot" aria-hidden="true" [style.background-color]="track.color"></span>
+          {{ track.name }}
+          @if (isDirty(track)) {
+            <span aria-hidden="true">*</span>
+            <span class="sr-only">, cambios sin guardar</span>
+          }
+        </button>
+      }
+    </div>
+
+    @if (subtitles.editing(); as track) {
+      @if (track.status === 'ready') {
+        <div class="file">
+          <span class="name">
+            <span class="file-name" [title]="track.fileName">{{
+              track.fileName || 'Incluida en el vídeo'
+            }}</span>
+            <span class="status" role="status" [class.dirty]="isDirty(track)">
+              {{ isDirty(track) ? 'Cambios sin guardar' : 'Sin cambios' }}
+            </span>
+          </span>
+          @if (track.ref.kind === 'external') {
+            <button type="button" class="btn btn-primary" (click)="subtitles.save(track.key)">
+              Guardar
+            </button>
+          }
+          <button type="button" class="btn" (click)="subtitles.saveAs(track.key)">
+            {{ track.ref.kind === 'external' ? 'Guardar como…' : 'Exportar como…' }}
+          </button>
+        </div>
+        <label class="search">
+          <span>Buscar</span>
+          <input
+            #search
+            type="search"
+            autocomplete="off"
+            [value]="query()"
+            (input)="query.set(search.value)"
+          />
+        </label>
+      }
+    }
+  </div>
+
+  @if (subtitles.editing(); as track) {
+    @switch (track.status) {
+      @case ('ready') {
+        @if (query().trim()) {
+          <p role="status" [class.sr-only]="shown().length" [class.note]="!shown().length">
+            {{
+              shown().length
+                ? 'Frases encontradas: ' + shown().length
+                : 'Ninguna frase coincide con la búsqueda.'
+            }}
+          </p>
+        }
+        <ol #list aria-label="Frases" (keydown)="onListKeydown($event)">
+          @for (row of shown(); track row.uid) {
+            <li [class.selected]="row.uid === selectedUid()">
+              <app-cue-row
+                [row]="row"
+                [selected]="row.uid === selectedUid()"
+                [tabbable]="row.uid === tabUid()"
+                (picked)="pick(row.id)"
+              />
+              @if (row.uid === selectedUid()) {
+                @if (subtitles.selectedCue(); as cue) {
+                  <app-cue-editor [trackKey]="track.key" [cue]="cue" (changed)="pin()" />
+                }
+              }
+            </li>
+          }
+        </ol>
+      }
+      @case ('missing') {
+        <div class="note">
+          <p>No se encuentra el archivo de esta pista.</p>
+          <button type="button" class="btn" (click)="subtitles.locate(track.key)">
+            Localizar archivo
+          </button>
+        </div>
+      }
+      @case ('loading') {
+        <p class="note" role="status">Leyendo los subtítulos…</p>
+      }
+      @default {
+        <div class="note">
+          <p>Todavía no se han leído los subtítulos de esta pista.</p>
+          <button type="button" class="btn" (click)="subtitles.edit(track.key)">Leer</button>
+        </div>
+      }
+    }
+  } @else {
+    <p class="note">Elige una pista para corregirla.</p>
+  }
+} @else {
+  <div class="note">
+    <p>
+      @if (!player.ready()) {
+        Abre un vídeo para corregir sus subtítulos.
+      } @else if (subtitles.tracks().length) {
+        Las pistas de este vídeo no se pueden corregir. Importa un archivo .srt.
+      } @else {
+        Este vídeo todavía no tiene subtítulos.
+      }
+    </p>
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="!player.ready()"
+      (click)="subtitles.importFiles()"
+    >
+      Importar subtítulos
+    </button>
+  </div>
+}

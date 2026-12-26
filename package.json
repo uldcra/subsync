@@ -2,31 +2,56 @@
   "name": "subsync",
   "version": "0.0.0",
   "scripts": {
+    "postinstall": "node scripts/patch-engine.mjs",
     "ng": "ng",
-    "start": "ng serve",
-    "build": "ng build",
-    "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "start": "npm run build:dev && electron .",
+    "motor": "npm run build:electron && SUBSYNC_LAB=1 electron .",
+    "build": "ng build && npm run build:electron",
+    "build:dev": "ng build --configuration development && npm run build:electron",
+    "build:electron": "node scripts/build-electron.mjs",
+    "build:libmpv": "scripts/libmpv/build.sh",
+    "fixtures": "tests/fixtures/make-video.sh",
+    "typecheck": "tsc -p electron/tsconfig.json",
+    "test": "npm run typecheck && vitest run -c vitest.node.config.ts && ng test --watch=false",
+    "e2e": "npm run build && playwright test",
+    "package": "npm run build && electron-builder",
+    "e2e:package": "npm run package && SUBSYNC_APP=release/linux-unpacked/subsync playwright test reproductor"
   },
   "private": true,
   "packageManager": "npm@11.21.3",
   "dependencies": {
-    "@angular/common": "^22.3.0",
-    "@angular/compiler": "^22.3.0",
-    "@angular/core": "^22.3.0",
-    "@angular/forms": "^22.3.0",
-    "@angular/platform-browser": "^22.3.0",
-    "@angular/router": "^22.3.0",
-    "rxjs": "~7.8.0",
-    "tslib": "^2.3.0"
+    "electron-libmpv": "1.2.6"
   },
   "devDependencies": {
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
     "@angular/compiler-cli": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "@fontsource/ibm-plex-mono": "^6.0.0",
+    "@fontsource/ibm-plex-sans": "^6.0.0",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "axe-core": "^4.14.1",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
     "jsdom": "^31.0.0",
     "prettier": "^3.8.1",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
     "typescript": "~6.0.2",
     "vitest": "^5.0.0"
-  }
+  },
+  "allowScripts": {
+    "electron-libmpv@1.2.6": true,
+    "esbuild@0.28.2": true
+  },
+  "main": "dist-electron/main.js",
+  "description": "Reproductor de vídeo con dos pistas de subtítulos y editor de desfases",
+  "author": "SubSync"
 }

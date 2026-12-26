@@ -1,0 +1,66 @@
+# Empaquetado de SubSync (electron-builder 26). Lo usa `npm run package`.
+appId: com.subsync.app
+productName: SubSync
+
+directories:
+  output: release
+
+# No se publica nada: ni subida de artefactos ni archivos de actualización.
+publish: null
+
+# El módulo nativo ya se compila en `postinstall` con un parche (scripts/patch-engine.mjs).
+# Recompilarlo aquí podría perderlo. Es Node-API, así que sirve el mismo binario.
+npmRebuild: false
+
+# Solo lo necesario en ejecución. De node_modules, electron-builder añade las dependencias
+# de producción; de ellas se quitan fuentes, cabeceras, ejemplos y restos de compilación.
+files:
+  - dist/subsync/browser/**/*
+  - dist-electron/**/*
+  - package.json
+  - '!node_modules/node-addon-api/**'
+  - '!node_modules/electron-libmpv/{src,mpv,example,images}/**'
+  - '!node_modules/electron-libmpv/{binding.gyp,index.cc,index.d.ts,README.md}'
+  - '!node_modules/electron-libmpv/build/**'
+  - node_modules/electron-libmpv/build/Release/electron-libmpv.node
+  # Solo existe en Linux: proceso auxiliar que carga libmpv.
+  - node_modules/electron-libmpv/build/Release/electron-libmpv-helper
+
+# El módulo nativo y su proceso auxiliar tienen que ser archivos reales en disco.
+asarUnpack:
+  - node_modules/electron-libmpv/build/Release/**
+
+# Rutas que espera electron/paths.ts. La libmpv se declara en cada sistema porque su carpeta
+# usa los nombres de `process.platform` (linux, darwin, win32) y las macros de
+# electron-builder no los dan: `${os}` es linux/mac/win y `${platform}` es el de la máquina
+# que empaqueta, no el de destino. Se copia entera: bibliotecas, licencias y MANIFEST.txt.
+extraResources:
+  - from: electron/engine/mpv.conf
+    to: mpv.conf
+
+linux:
+  category: AudioVideo
+  target: AppImage
+  # Sin `--no-sandbox` en el acceso directo del escritorio.
+  executableArgs: []
+  extraResources:
+    - from: vendor/libmpv/linux-${arch}
+      to: libmpv
+
+win:
+  target: nsis
+  extraResources:
+    - from: vendor/libmpv/win32-${arch}
+      to: libmpv
+
+mac:
+  category: public.app-category.video
+  target: dmg
+  extraResources:
+    - from: vendor/libmpv/darwin-${arch}
+      to: libmpv
+
+toolsets:
+  # Arranque estático de AppImage: el antiguo exige libfuse2, que las distribuciones
+  # recientes ya no traen.
+  appimage: '1.0.3'

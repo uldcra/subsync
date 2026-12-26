@@ -1,1 +1,145 @@
-/* You can add global styles to this file, and also import other style files */
+// Fuentes incluidas en la app: no se descarga nada de internet.
+@use '@fontsource/ibm-plex-sans/latin-400.css';
+@use '@fontsource/ibm-plex-sans/latin-500.css';
+@use '@fontsource/ibm-plex-sans/latin-600.css';
+@use '@fontsource/ibm-plex-sans/latin-ext-400.css';
+@use '@fontsource/ibm-plex-sans/latin-ext-600.css';
+@use '@fontsource/ibm-plex-mono/latin-400.css' as mono-400;
+
+:root {
+  color-scheme: dark;
+  --bg: #17191c;
+  --bar: #202327;
+  --float: #2b2f35;
+  --stage: #0b0c0e;
+  --chip: #383d44;
+  --text: #eceef1;
+  --text-dim: #b4bac3;
+  --line: #6d747f;
+  --line-soft: #454b54;
+  --focus: #9cc7ff;
+  --error: #ff9d8a;
+  --mono: 'IBM Plex Mono', monospace;
+  --radius: 6px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.4 'IBM Plex Sans', system-ui, sans-serif;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+// Botones de la maqueta: normal (con borde), discreto, principal, conmutador e icono.
+.btn {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: rgb(255 255 255 / 8%);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.btn-plain {
+  border-color: transparent;
+}
+
+.btn-primary {
+  border-color: transparent;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+
+  &:hover:not(:disabled) {
+    background: #fff;
+  }
+}
+
+.btn-chip {
+  border-color: transparent;
+  background: var(--chip);
+  font-weight: 500;
+
+  &[aria-pressed='true'],
+  &[aria-expanded='true'],
+  &[aria-pressed='true']:hover:not(:disabled),
+  &[aria-expanded='true']:hover:not(:disabled) {
+    background: var(--text);
+    color: var(--bg);
+  }
+}
+
+.btn-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border-color: transparent;
+}
+
+// Solo para lectores de pantalla.
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// Ventana flotante sobre el vídeo.
+.float {
+  border-radius: 8px;
+  background: var(--float);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

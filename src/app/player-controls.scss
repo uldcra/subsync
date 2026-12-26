@@ -1,0 +1,42 @@
+:host {
+  display: block;
+}
+
+section {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 16px;
+  background: var(--bar);
+}
+
+.play {
+  border-radius: 50%;
+}
+
+.jump {
+  min-width: 44px;
+  padding: 0 8px;
+}
+
+// Van juntos para que, si no caben, pasen a la segunda línea a la vez.
+.extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+select {
+  height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bar);
+
+  &:disabled {
+    opacity: 0.45;
+  }
+}

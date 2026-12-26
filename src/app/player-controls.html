@@ -1,0 +1,109 @@
+<section aria-label="Controles del reproductor">
+  <button
+    type="button"
+    class="btn btn-primary btn-icon play"
+    [attr.aria-label]="showPlay() ? 'Reproducir' : 'Pausar'"
+    [disabled]="!store.ready()"
+    (click)="store.togglePlay()"
+  >
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="currentColor">
+      <path [attr.d]="showPlay() ? 'M5 2l11 7-11 7z' : 'M4 2h4v14H4zM10 2h4v14h-4z'" />
+    </svg>
+  </button>
+  <button
+    type="button"
+    class="btn btn-plain jump"
+    [disabled]="!store.ready()"
+    (click)="store.seekBy(-5000)"
+  >
+    −5 s<span class="sr-only"> Retroceder 5 segundos</span>
+  </button>
+  <button
+    type="button"
+    class="btn btn-plain jump"
+    [disabled]="!store.ready()"
+    (click)="store.seekBy(5000)"
+  >
+    +5 s<span class="sr-only"> Avanzar 5 segundos</span>
+  </button>
+
+  <app-seek-bar />
+
+  <div class="extra">
+    <app-volume-control />
+    <select
+      #select
+      aria-label="Velocidad"
+      [disabled]="!store.ready()"
+      (change)="setSpeed(select.value)"
+    >
+      @for (option of speeds; track option.value) {
+        <option [value]="option.value" [selected]="option.value === speed()">
+          {{ option.label }}
+        </option>
+      }
+    </select>
+    <button
+      type="button"
+      class="btn"
+      [disabled]="!subtitles.top() && !subtitles.bottom()"
+      (click)="subtitles.visible.set(!subtitles.visible())"
+    >
+      {{ subtitles.visible() ? 'Ocultar subtítulos' : 'Mostrar subtítulos' }}
+    </button>
+    <button
+      #tracks
+      type="button"
+      class="btn btn-chip"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="tracksOpen()"
+      [disabled]="!store.ready()"
+      (click)="tracksRequested.emit(tracks)"
+    >
+      Pistas
+    </button>
+    <button
+      type="button"
+      class="btn btn-chip"
+      [attr.aria-pressed]="workspace.side() === 'vocabulary'"
+      (click)="workspace.toggleSide('vocabulary')"
+    >
+      Vocabulario
+    </button>
+    <button
+      type="button"
+      class="btn btn-chip"
+      [attr.aria-pressed]="workspace.side() === 'editor'"
+      [disabled]="!store.ready()"
+      (click)="workspace.toggleSide('editor')"
+    >
+      Editor
+    </button>
+    <button
+      type="button"
+      class="btn btn-icon"
+      [attr.aria-label]="store.fullscreen() ? 'Salir de pantalla completa' : 'Pantalla completa'"
+      [title]="store.fullscreen() ? 'Salir de pantalla completa' : 'Pantalla completa'"
+      [disabled]="!store.ready() && !store.fullscreen()"
+      (click)="toggleFullscreen($event)"
+    >
+      <svg
+        aria-hidden="true"
+        width="18"
+        height="18"
+        viewBox="0 0 18 18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+      >
+        <path
+          [attr.d]="
+            store.fullscreen()
+              ? 'M6 2v4H2M16 6h-4V2M12 16v-4h4M2 12h4v4'
+              : 'M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4'
+          "
+        />
+      </svg>
+    </button>
+  </div>
+</section>
