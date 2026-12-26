@@ -69,7 +69,7 @@ npm run e2e:installed                                 # comprobarlo, fuera de VS
 sudo apt remove subsync                               # desinstalar
 ```
 
-El AppImage conserva su limitación: en Ubuntu 24.04 o posterior corre con `--no-sandbox`.
+Se generan los dos formatos, `.deb` y AppImage. El AppImage conserva su limitación: en Ubuntu 24.04 o posterior corre con `--no-sandbox`, así que en esas versiones se recomienda el `.deb`.
 
 Para Windows y macOS hay scripts de compilación de libmpv, un instalador NSIS (Windows, sin firmar) y DMG (macOS arm64 y x64, con firma ad hoc), y un flujo de GitHub que los genera a mano. Nada de eso se ha compilado ni ejecutado: ver [pruebas-motor](specs/pruebas-motor.md) y [licencias](specs/licencias.md).
 
@@ -92,7 +92,7 @@ Todos están en `package.json`.
 | `npm run typecheck` | `tsc -p electron/tsconfig.json`. |
 | `npm test` | `typecheck`, después `vitest run -c vitest.node.config.ts` (pruebas de `tests/unit/`) y `ng test --watch=false` (pruebas de `src/app/`). |
 | `npm run e2e` | `build` y después `playwright test`, con `playwright.config.ts` (`tests/e2e/`). |
-| `npm run package` | `build` y después `electron-builder` con `electron-builder.yml`. En Linux genera `release/subsync_0.0.0_amd64.deb` y `release/SubSync-0.0.0.AppImage`. Antes se detiene si falta la libmpv del sistema de destino o no es LGPL (`scripts/check-libmpv.mjs`). |
+| `npm run package` | `build` y después `electron-builder` con `electron-builder.yml`. En Linux genera `release/subsync_0.0.0_amd64.deb` y `release/SubSync-0.0.0.AppImage`, este último sin bibliotecas GPL 3 (`scripts/appimage-tools.mjs`). Antes se detiene si falta la libmpv del sistema de destino o no es LGPL (`scripts/check-libmpv.mjs`). |
 | `npm run e2e:package` | `package` y después `playwright test reproductor subtitulos` contra `release/linux-unpacked/subsync`. |
 | `npm run e2e:installed` | Pruebas de pantalla, reproductor y subtítulos contra el `.deb` instalado (`/opt/SubSync/subsync`), con sandbox. Fuera de la terminal de VS Code. Sin ejecutar todavía. |
 | `npm run ng` | Ejecuta la CLI de Angular (`ng`). |
@@ -108,7 +108,7 @@ Todos están en `package.json`.
 | `tests/` | `unit/` (pruebas de lógica con Vitest), `e2e/` (Playwright sobre la app real) y `fixtures/` (vídeo y subtítulos de prueba). |
 | `specs/` | Especificación, entregas, decisiones, pruebas del motor y licencias. |
 | `template/` | Maqueta estática de la interfaz (`subsync.html`) y su fuente (`fuente/`). |
-| `scripts/` | Compilación de Electron (`build-electron.mjs`), parche de `electron-libmpv` (`patch-engine.mjs`), laboratorio (`run-lab.mjs`), comprobación antes de empaquetar (`check-libmpv.mjs`) y compilación de libmpv (`libmpv/`: Linux, Windows y macOS, con las versiones comunes de `versions.sh`). |
+| `scripts/` | Compilación de Electron (`build-electron.mjs`), parche de `electron-libmpv` (`patch-engine.mjs`), laboratorio (`run-lab.mjs`), comprobación antes de empaquetar (`check-libmpv.mjs`), toolset del AppImage sin GPL (`appimage-tools.mjs`) y compilación de libmpv (`libmpv/`: Linux, Windows y macOS, con las versiones comunes de `versions.sh`). |
 | `licenses/` | Avisos y licencias que van en el paquete y no están en ninguna dependencia instalada. |
 | `.github/` | `workflows/empaquetar.yml`: instaladores de Windows y macOS. Solo se lanza a mano desde Actions. |
 | `vendor/` | Binarios de libmpv por plataforma. No se versiona. |

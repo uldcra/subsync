@@ -12,7 +12,8 @@ publish: null
 # Recompilarlo aquí podría perderlo. Es Node-API, así que sirve el mismo binario.
 npmRebuild: false
 
-# Se detiene si falta la libmpv del sistema de destino o si no es LGPL.
+# Se detiene si falta la libmpv del sistema de destino o si no es LGPL. En Linux, también quita
+# del AppImage las bibliotecas GPL que añade electron-builder (scripts/appimage-tools.mjs).
 beforePack: ./scripts/check-libmpv.mjs
 
 # Solo lo necesario en ejecución. De node_modules, electron-builder añade las dependencias
@@ -134,5 +135,5 @@ mac:
 
 toolsets:
   # Arranque estático de AppImage: el antiguo exige libfuse2, que las distribuciones
-  # recientes ya no traen.
+  # recientes ya no traen. Se usa una copia sin bibliotecas GPL (scripts/appimage-tools.mjs).
   appimage: '1.0.3'

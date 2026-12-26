@@ -13,8 +13,9 @@ Cerrar la primera versión: instaladores en los tres sistemas, accesibilidad y l
 | e2e contra la empaquetada | Las mismas 51 pasan contra `release/linux-unpacked/subsync` con el sandbox activo (`SUBSYNC_SANDBOX=1`), desde la terminal de VS Code. También las 2 de `pantalla.spec.ts`. Las de `motor.spec.ts` solo valen en desarrollo |
 | 1080p | En pantalla completa, 1920×1080, contra la empaquetada: 300 fotogramas pintados en 10,00 s, 0 descartados y un control HTML encima que responde (`pantalla.spec.ts`). A mano, también sin pérdidas: H.264 a 60 fps, HEVC de 10 bits y AV1 de 10 bits a 23,976 fps |
 | Licencias en Linux | Inventario completo y textos dentro del paquete (`licencias.md`). FFmpeg recompilado sin tres archivos GPL que `--disable-gpl` no quitaba |
+| AppImage sin GPL 3 | Sin `libindicator3` ni `libappindicator3` (T-31). Contenido extraído, con sandbox desde VS Code: 51 de 51 y 2 de 2 de `pantalla.spec.ts` (301 fotogramas en 10,03 s, 0 descartados). El archivo, con `APPIMAGE_EXTRACT_AND_RUN=1` y `--no-sandbox`: 12 de 12 de `reproductor.spec.ts`, en pantalla virtual. Sin abrirlo con FUSE fuera de VS Code |
 | Accesibilidad | Revisión con teclado, árbol de accesibilidad, contraste, zoom al 200 % y colores forzados. Ver «Accesibilidad» |
-| Empaquetado en Linux | `npm run package` genera `release/subsync_0.0.0_amd64.deb` y `release/SubSync-0.0.0.AppImage`. El `.deb` lleva el perfil de AppArmor: `apparmor_parser` lo acepta y `apt-get install -s` resuelve las dependencias |
+| Empaquetado en Linux | `npm run package` genera `release/subsync_0.0.0_amd64.deb` y `release/SubSync-0.0.0.AppImage`, este último sin bibliotecas GPL 3. El `.deb` lleva el perfil de AppArmor: `apparmor_parser` lo acepta y `apt-get install -s` resuelve las dependencias |
 | Empaquetado sin libmpv | `beforePack` (`scripts/check-libmpv.mjs`) se detiene al pedir Windows y macOS sin su libmpv, licencias o MANIFEST |
 | Fallo corregido | Línea de tiempo: al cambiar el tamaño de la ventana saltaba a otro punto (`src/app/timeline.ts`) |
 
@@ -23,7 +24,7 @@ Caso real: episodio de 42:41 (576×320, 23,976 fps), SRT EN de 702 frases y ES d
 ## Pendiente
 
 - **M-4 (empaquetada):** falta instalar el `.deb` y pasar `npm run e2e:installed` desde una terminal que no sea la de VS Code. Ver el problema abierto.
-- **M-5:** en Linux se conoce la licencia de cada binario (`licencias.md`). Windows y macOS, sin revisar. Falta decidir qué se hace con el AppImage, que lleva dos bibliotecas GPL 3 añadidas por electron-builder.
+- **M-5:** en Linux se conoce la licencia de cada binario (`licencias.md`), y los dos formatos se distribuyen sin bibliotecas GPL 3. Windows y macOS, sin revisar.
 - **Windows y macOS:** scripts de libmpv, instaladores (NSIS sin firmar, DMG con firma ad hoc) y un flujo de GitHub manual. Nada se ha compilado ni ejecutado, y el flujo no se ha lanzado nunca. Hacen falta esos equipos y comprobar cada paso.
 - **Licencia de la app** (D-06) y **código fuente LGPL:** sin decidir.
 - **Accesibilidad:** falta probarla con un lector de pantalla real y decidir las propuestas de «Accesibilidad».

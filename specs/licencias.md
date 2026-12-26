@@ -6,17 +6,14 @@ Esto es un inventario técnico, no asesoramiento legal.
 
 ## Estado de M-5 en Linux x64
 
-**M-5 se cumple en Linux:** se conoce la licencia de cada binario y los textos van dentro del paquete (comprobado en el del 2026-12-26). Las entradas de Chromium no se han revisado una a una. Antes de distribuir falta decidir:
-
-1. **El AppImage**, que lleva dos bibliotecas GPL 3 (ver «Licencias problemáticas»). El `.deb` no las lleva.
-2. **Cómo se ofrece el código fuente** de lo que es LGPL.
+**M-5 se cumple en Linux:** se conoce la licencia de cada binario y los textos van dentro del paquete (comprobado en el del 2026-12-26). Las entradas de Chromium no se han revisado una a una. Se distribuyen los dos formatos, `.deb` y AppImage, sin bibliotecas GPL 3 (ver «Licencias problemáticas»). Antes de distribuir falta decidir **cómo se ofrece el código fuente** de lo que es LGPL.
 
 M-5 de Windows y macOS no está revisado (ver el final).
 
 ## Cómo se ha revisado
 
 - Paquete revisado: `release/linux-unpacked/`, `release/subsync_0.0.0_amd64.deb` y `release/SubSync-0.0.0.AppImage`, del 2026-12-26.
-- El `.deb` lleva los mismos binarios que `linux-unpacked`. El AppImage añade su arranque y seis bibliotecas en `usr/lib/`.
+- El `.deb` lleva los mismos binarios que `linux-unpacked`. El AppImage añade su arranque y cuatro bibliotecas en `usr/lib/`.
 - Herramientas: `file`, `readelf`, `strings`, `unsquashfs`, `dpkg-deb`, y la imagen local de compilación de libmpv.
 
 ## Linux x64
@@ -113,8 +110,6 @@ libplacebo trae `fast_float` y `Vulkan-Headers` como submódulos. Vulkan está d
 | `usr/lib/libXtst.so.6` | libxtst 2:1.2.3-1 | MIT (X11) | Idéntica al paquete de Ubuntu; su `copyright` |
 | `usr/lib/libgconf-2.so.4` | gconf 3.2.6-4ubuntu1 | LGPL 2 o posterior | Idéntica al paquete de Ubuntu; su `copyright` |
 | `usr/lib/libnotify.so.4` | libnotify 0.7.7-3ubuntu0.18.04.1 | LGPL 2.1 o posterior | Build ID igual en `debuginfod.ubuntu.com`; su `copyright` |
-| `usr/lib/libindicator3.so.7` | libindicator 16.10.0+18.04.20180321.1-0ubuntu1 | **GPL 3** | Idéntica al paquete de Ubuntu; su `copyright` |
-| `usr/lib/libappindicator3.so.1` | libappindicator 12.10.1+18.04.20200408.1-0ubuntu1 | **GPL 3** el conjunto; `app-indicator.c` es LGPL 2.1 o 3 | Build ID en `debuginfod.ubuntu.com`; su `copyright`; `generate-id.c` (GPL 3) está en `src/Makefile.am` |
 
 El arranque no se ha compilado aquí. Las versiones de musl, zstd y mimalloc salen del fichero de electron-builder-binaries, no del binario.
 
@@ -128,11 +123,13 @@ El arranque no se ha compilado aquí. Las versiones de musl, zstd y mimalloc sal
 - `scripts/libmpv/check-ffmpeg-gpl.sh` revisa las fuentes y cabeceras de cada objeto y falla si alguna es GPL. Con la compilación anterior fallaba con esos tres archivos; con la nueva revisa 2970 y no encuentra ninguno.
 - `beforePack` rechaza una libmpv compilada sin esa opción.
 
-### GPL 3 en el AppImage
+### GPL 3 en el AppImage: resuelto
 
-electron-builder copia `libindicator3` y `libappindicator3` en el AppImage. El `.deb` no las lleva (solo recomienda `libappindicator3-1` del sistema). La app no crea icono de bandeja.
+electron-builder copiaba `libindicator3` y `libappindicator3` en `usr/lib/` del AppImage. La app no crea icono de bandeja, y el `.deb` no las lleva (solo recomienda `libappindicator3-1` del sistema).
 
-Opciones, sin probar: quitar esas bibliotecas con un toolset propio (variable `APPIMAGE_TOOLS_PATH`), dejar de distribuir AppImage, o mantenerlas cumpliendo la GPL 3.
+- `scripts/appimage-tools.mjs`, llamado desde `beforePack`, usa una copia del toolset de electron-builder sin esas dos bibliotecas (variable `APPIMAGE_TOOLS_PATH`). Solo admite una lista cerrada de bibliotecas; una nueva detiene el empaquetado.
+- El AppImage tiene cuatro bibliotecas en `usr/lib/`, ninguna `*indicator*`. El binario `subsync` no las enlaza.
+- Se han quitado de `licenses/linux/appimage/` los textos `GPL-3.txt`, `libappindicator3-1.txt` y `libindicator3-7.txt`.
 
 ## Textos dentro del paquete
 
@@ -151,7 +148,7 @@ Opciones, sin probar: quitar esas bibliotecas con un toolset propio (variable `A
 - Los ficheros de `licenses/` son copias de textos originales. Hay que revisarlos si cambian las versiones de libmpv, las cabeceras de la imagen de compilación o el toolset del AppImage. Nada lo comprueba solo.
 - `linux/` también va en el `.deb`, aunque no lleve las bibliotecas del AppImage.
 
-## Código fuente (LGPL y GPL)
+## Código fuente (LGPL)
 
 Todas las direcciones respondían el 2026-12-26.
 
@@ -165,8 +162,6 @@ Todas las direcciones respondían el 2026-12-26.
 | libfuse | 3.15.0 | LGPL | https://github.com/libfuse/libfuse/releases/download/fuse-3.15.0/fuse-3.15.0.tar.xz, con el parche de https://github.com/AppImage/type2-runtime/tree/20251108 |
 | gconf | 3.2.6-4ubuntu1 | LGPL | https://launchpad.net/ubuntu/+source/gconf/3.2.6-4ubuntu1 |
 | libnotify | 0.7.7-3ubuntu0.18.04.1 | LGPL | https://launchpad.net/ubuntu/+source/libnotify/0.7.7-3ubuntu0.18.04.1 |
-| libindicator | 16.10.0+18.04.20180321.1-0ubuntu1 | GPL 3 | https://launchpad.net/ubuntu/+source/libindicator/16.10.0+18.04.20180321.1-0ubuntu1 |
-| libappindicator | 12.10.1+18.04.20200408.1-0ubuntu1 | GPL 3 / LGPL | https://launchpad.net/ubuntu/+source/libappindicator/12.10.1+18.04.20200408.1-0ubuntu1 |
 
 Las bibliotecas copiadas de Ubuntu 24.04 en `resources/libmpv/` no son LGPL. Su fuente, por referencia:
 

@@ -3,9 +3,11 @@
 // Si falta la carpeta de libmpv, electron-builder solo avisa y genera un instalador sin motor.
 // Aquí se detiene, y también si la compilación incluye partes GPL (D-06).
 // Lo mismo con los textos de licencia de `extraResources`: si falta uno, solo avisa.
+// En Linux, además, quita del AppImage las bibliotecas GPL (appimage-tools.mjs).
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Arch } from 'electron-builder';
+import { useToolsWithoutGpl } from './appimage-tools.mjs';
 
 // Los mismos nombres que espera electron/paths.ts.
 const LIBMPV_NAMES = {
@@ -27,13 +29,10 @@ const LINUX_LICENSE_TEXTS = [
   'avisos-cabeceras.txt',
   'hwdata.txt',
   // Bibliotecas que el AppImage lleva en usr/lib, y las licencias que citan sus avisos.
-  'appimage/libappindicator3-1.txt',
   'appimage/libgconf-2-4.txt',
-  'appimage/libindicator3-7.txt',
   'appimage/libnotify4.txt',
   'appimage/libxss1.txt',
   'appimage/libxtst6.txt',
-  'appimage/GPL-3.txt',
   'appimage/LGPL-2.txt',
   'appimage/LGPL-2.1.txt',
   // Código enlazado dentro del arranque del AppImage.
@@ -47,7 +46,7 @@ const LINUX_LICENSE_TEXTS = [
   'appimage-runtime/mimalloc-LICENSE.txt',
 ].map((file) => `licenses/linux/${file}`);
 
-export default function checkLibmpv({ electronPlatformName, arch, packager }) {
+export default async function checkLibmpv({ electronPlatformName, arch, packager }) {
   const target = `${electronPlatformName}-${Arch[arch]}`;
   const dir = join(packager.projectDir, 'vendor', 'libmpv', target);
   const fail = (reason) => {
@@ -79,5 +78,10 @@ export default function checkLibmpv({ electronPlatformName, arch, packager }) {
       `No se puede empaquetar para ${target}: faltan textos de licencia: ${missing.join(', ')}. ` +
         'El de dist/ lo genera `npm run build`. Ver specs/licencias.md.',
     );
+  }
+
+  if (electronPlatformName === 'linux') {
+    const { projectDir, config } = packager;
+    await useToolsWithoutGpl({ projectDir, version: config.toolsets?.appimage, arch });
   }
 }
