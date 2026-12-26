@@ -17,6 +17,7 @@ import { formatClock, formatTimecode } from '../../core/time';
 import { plainText } from '../../core/words';
 import type { Cue } from '../../shared/subtitles';
 import { PlayerStore } from './player-store';
+import { SpeedDialog } from './speed-dialog';
 import { SubtitleStore, trackCues, type Track } from './subtitle-store';
 
 interface Block {
@@ -45,7 +46,7 @@ interface Drag {
   readonly kind: 'move' | 'start' | 'end';
   readonly startX: number;
   readonly startScroll: number;
-  readonly moving: ReadonlySet<number>;
+  readonly moving: ReadonlyMap<string, ReadonlySet<number>>;
   moved: boolean;
 }
 
@@ -59,26 +60,32 @@ const MANUAL_PAUSE_MS = 2500;
 const MIN_TICK_PX = 70;
 const TICK_STEPS_S = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800];
 
-const SCOPES: readonly { id: Scope; label: string; help: string }[] = [
+/** `joint` es la ayuda cuando también se mueve la otra pista (RF-37). */
+const SCOPES: readonly { id: Scope; label: string; help: string; joint: string }[] = [
   {
     id: 'one',
     label: 'Solo esta',
     help: 'Solo se mueve la frase elegida. Si adelanta a otra, la lista se reordena.',
+    joint: 'Se mueven la frase elegida y su pareja en la otra pista, si la tiene.',
   },
   {
     id: 'following',
     label: 'Esta y las siguientes',
     help: 'Se mueven la frase elegida y todas las que van detrás. La otra pista no cambia.',
+    joint: 'Se mueven la frase elegida y todas las que van detrás, en las dos pistas.',
   },
   {
     id: 'all',
     label: 'Toda la pista',
     help: 'Se desplaza la pista entera. La otra pista no cambia.',
+    joint: 'Se desplazan enteras las dos pistas.',
   },
   {
     id: 'twoPoints',
     label: 'Dos puntos',
     help: 'La primera frase queda fija y el resto se estira o encoge. Útil si el desfase va creciendo.',
+    joint:
+      'La primera frase de la pista elegida queda fija y el resto de las dos se estira o encoge.',
   },
 ];
 
@@ -95,6 +102,7 @@ const clamp = (value: number, min: number, max: number): number =>
 /** Línea de tiempo y herramientas de desfase (RF-30 a RF-44). */
 @Component({
   selector: 'app-timeline',
+  imports: [SpeedDialog],
   templateUrl: './timeline.html',
   styleUrl: './timeline.scss',
 })
@@ -103,12 +111,22 @@ export class Timeline {
   private readonly player = inject(PlayerStore);
   private readonly injector = inject(Injector);
 
-  protected readonly scopes = SCOPES;
+  protected readonly scopes = computed(() => {
+    const joint = !!this.subtitles.partner();
+    return SCOPES.map((scope) => ({ ...scope, help: joint ? scope.joint : scope.help }));
+  });
   protected readonly nudges = NUDGES;
   protected readonly help = computed(
     () =>
-      this.subtitles.notice() || SCOPES.find(({ id }) => id === this.subtitles.scope())?.help || '',
+      this.subtitles.notice() ||
+      this.scopes().find(({ id }) => id === this.subtitles.scope())?.help ||
+      '',
   );
+  protected readonly speedOpen = signal(false);
+  protected readonly canConvert = computed(() => {
+    const track = this.subtitles.editing();
+    return track?.status === 'ready' && trackCues(track).length > 0;
+  });
 
   private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
   private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
@@ -183,7 +201,7 @@ export class Timeline {
     computation: () => null,
   });
   /** Durante el arrastre se marca lo que se movía al empezar. */
-  private readonly frozenMoving = signal<ReadonlySet<number> | null>(null);
+  private readonly frozenMoving = signal<ReadonlyMap<string, ReadonlySet<number>> | null>(null);
 
   protected readonly lanes = computed((): readonly Lane[] => {
     const px = this.pxPerMs();
@@ -222,7 +240,7 @@ export class Timeline {
             text,
             label: `${text}, de ${formatTimecode(cue.startMs)} a ${formatTimecode(cue.endMs)}`,
             selected: cue.id === selectedId,
-            moving: mine && moving.has(cue.id),
+            moving: !!moving.get(track.key)?.has(cue.id),
             tab: cue.id === tabCue?.id,
           };
         }),
@@ -261,6 +279,11 @@ export class Timeline {
 
   protected setScope(scope: Scope): void {
     this.subtitles.scope.set(scope);
+    this.subtitles.notice.set('');
+  }
+
+  protected toggleBoth(): void {
+    this.subtitles.both.update((both) => !both);
     this.subtitles.notice.set('');
   }
 
@@ -321,7 +344,9 @@ export class Timeline {
     if (!drag.moved) {
       if (Math.abs(dx) < DRAG_THRESHOLD_PX) return;
       drag.moved = true;
-      this.frozenMoving.set(drag.kind === 'move' ? drag.moving : new Set([drag.id]));
+      this.frozenMoving.set(
+        drag.kind === 'move' ? drag.moving : new Map([[drag.key, new Set([drag.id])]]),
+      );
       this.subtitles.beginGesture();
     }
     const delta = Math.round(dx / px);

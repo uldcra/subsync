@@ -1,7 +1,8 @@
 // Entrega 0: prueba del motor en desarrollo, sobre el banco de pruebas (electron/lab).
 import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import { execSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { SubsyncBridge } from '../../shared/bridge';
 import type { PlayerState } from '../../shared/player';
@@ -14,6 +15,7 @@ const video = join(root, 'tests', 'fixtures', 'generated', 'prueba.mkv');
 
 let app: ElectronApplication;
 let page: Page;
+let configHome: string;
 
 const playerState = (): Promise<PlayerState> =>
   page.evaluate(() => window.subsync.getPlayerState());
@@ -42,6 +44,9 @@ test.describe.serial('motor', () => {
       if (value !== undefined && name !== 'ELECTRON_RUN_AS_NODE') env[name] = value;
     }
     env['SUBSYNC_LAB'] = '1';
+    // Configuración aislada: no se toca la del usuario.
+    configHome = mkdtempSync(join(tmpdir(), 'subsync-e2e-'));
+    env['XDG_CONFIG_HOME'] = configHome;
 
     // Sin `chromiumSandbox`, Playwright añade `--no-sandbox` en Linux y la prueba no valdría.
     app = await _electron.launch({ args: ['.'], cwd: root, env, chromiumSandbox: true });
@@ -58,6 +63,7 @@ test.describe.serial('motor', () => {
 
   test.afterAll(async () => {
     await app?.close();
+    rmSync(configHome, { recursive: true, force: true });
   });
 
   test('M-1: vídeo por textura compartida con HTML encima y sin fotogramas perdidos', async () => {

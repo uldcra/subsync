@@ -4,9 +4,11 @@ import {
   makePairing,
   movedIds,
   overlappingIds,
+  partnerIds,
+  scaleCues,
   setEdge,
   setText,
-  shiftCues,
+  shiftBoth,
   type Scope,
 } from '../../core/cues';
 import {
@@ -39,6 +41,12 @@ import {
 import { PlayerStore, SUBSYNC_BRIDGE } from './player-store';
 
 type Cues = readonly Cue[];
+
+/** Una pista tal como estaba al empezar un arrastre. */
+interface GestureTrack {
+  readonly key: string;
+  readonly base: History<Cues>;
+}
 
 /** `idle`: interna sin leer todavía. `missing`: no se encuentra su archivo. */
 export type TrackStatus = 'idle' | 'loading' | 'ready' | 'missing' | 'image';
@@ -79,6 +87,7 @@ export const MIN_SIZE = 0.6;
 export const MAX_SIZE = 2;
 const RECOVERY_DELAY_MS = 800;
 const EMPTY: Cues = [];
+const list = new Intl.ListFormat('es', { style: 'long', type: 'conjunction' });
 
 const clampSize = (size: number): number =>
   Number.isFinite(size) ? Math.round(Math.min(MAX_SIZE, Math.max(MIN_SIZE, size)) * 10) / 10 : 1;
@@ -137,6 +146,8 @@ export class SubtitleStore {
   readonly size = signal(1);
   readonly defaultSize = signal(1);
   readonly scope = signal<Scope>('following');
+  /** Mover a la vez la otra pista (RF-37). No se guarda en la sesión. */
+  readonly both = signal(false);
   /** Aviso del último movimiento; vacío si no hay nada que decir. */
   readonly notice = signal('');
   readonly message = signal<Message | null>(null);
@@ -156,12 +167,28 @@ export class SubtitleStore {
     const key = this.editing()?.key;
     return [this.top(), this.bottom()].find((track) => track && track.key !== key) ?? null;
   });
+  /** La otra pista, si se puede mover a la vez que la editada. */
+  readonly pairable = computed(() => {
+    const other = this.other();
+    return other?.status === 'ready' && trackCues(other).length ? other : null;
+  });
+  /** La pista que se está moviendo junto con la editada. */
+  readonly partner = computed(() => (this.both() ? this.pairable() : null));
   readonly pairing = computed(() => makePairing(trackCues(this.other())));
   readonly overlaps = computed(() => overlappingIds(this.editingCues()));
-  /** Frases que movería el alcance activo, para marcarlas antes. */
-  readonly moving = computed((): ReadonlySet<number> => {
+  /** Frases de cada pista que movería el alcance activo, para marcarlas antes. */
+  readonly moving = computed((): ReadonlyMap<string, ReadonlySet<number>> => {
+    const moving = new Map<string, ReadonlySet<number>>();
+    const track = this.editing();
     const cue = this.selectedCue();
-    return cue ? movedIds(this.editingCues(), cue.id, this.scope()) : new Set<number>();
+    if (!track || !cue) return moving;
+    moving.set(track.key, movedIds(this.editingCues(), cue.id, this.scope()));
+    const partner = this.partner();
+    if (partner) {
+      const ids = partnerIds(this.editingCues(), cue.id, this.scope(), trackCues(partner));
+      moving.set(partner.key, ids);
+    }
+    return moving;
   });
   readonly dirtyTracks = computed(() => this.trackList().filter(isDirty));
   readonly canUndo = computed(() => !!this.editing()?.history.past.length);
@@ -178,7 +205,9 @@ export class SubtitleStore {
   readonly activeBottom = computed(() => this.activeIn(this.bottom()));
 
   private answerPrompt: ((answer: UnsavedAnswer) => void) | null = null;
-  private gesture: { readonly key: string; readonly base: History<Cues> } | null = null;
+  private gesture: (GestureTrack & { readonly partner: GestureTrack | null }) | null = null;
+  /** Pasos conjuntos: los `present` que nacieron a la vez, en los dos sentidos (RF-37). */
+  private readonly links = new WeakMap<Cues, Cues>();
   /** Frase cuyo texto se está escribiendo: las pulsaciones seguidas son un solo paso. */
   private typing: string | null = null;
   /** Cambia con cada vídeo: descarta respuestas que llegan tarde. */
@@ -366,9 +395,21 @@ export class SubtitleStore {
     const track = this.editing();
     const cue = this.selectedCue();
     if (!track || !cue) return;
-    const { cues, clamped } = shiftCues(trackCues(track), cue.id, this.scope(), deltaMs);
-    this.commit(track.key, cues);
-    this.warn(cue, clamped);
+    const partner = this.partner();
+    const result = shiftBoth(trackCues(track), trackCues(partner), cue.id, this.scope(), deltaMs);
+    this.commit(track.key, result.cues, partner && { key: partner.key, cues: result.partner });
+    this.warn(cue, result.clamped);
+  }
+
+  /** RF-36: pasa la pista, y la otra si se mueven las dos, a otra velocidad de vídeo. */
+  convertSpeed(factor: number): void {
+    const track = this.editing();
+    if (track?.status !== 'ready' || !trackCues(track).length) return;
+    const partner = this.partner();
+    const cues = scaleCues(trackCues(track), factor);
+    const paired = partner && { key: partner.key, cues: scaleCues(trackCues(partner), factor) };
+    this.commit(track.key, cues, paired);
+    this.warnPastEnd(partner ? [track, partner] : [track]);
   }
 
   /** RF-34: la frase elegida empieza en la posición actual. */
@@ -389,16 +430,29 @@ export class SubtitleStore {
 
   beginGesture(): void {
     const track = this.editing();
+    const partner = this.partner();
     this.typing = null;
-    this.gesture = track ? { key: track.key, base: track.history } : null;
+    this.gesture = track
+      ? {
+          key: track.key,
+          base: track.history,
+          partner: partner ? { key: partner.key, base: partner.history } : null,
+        }
+      : null;
   }
 
   gestureShift(deltaMs: number): void {
     const cue = this.selectedCue();
     const gesture = this.gesture;
     if (!cue || !gesture) return;
-    const result = shiftCues(gesture.base.present, cue.id, this.scope(), Math.round(deltaMs));
-    this.applyGesture(result.cues, deltaMs === 0);
+    const result = shiftBoth(
+      gesture.base.present,
+      gesture.partner?.base.present ?? EMPTY,
+      cue.id,
+      this.scope(),
+      Math.round(deltaMs),
+    );
+    this.applyGesture(result.cues, deltaMs === 0, result.partner);
     this.warn(cue, result.clamped);
   }
 
@@ -421,7 +475,9 @@ export class SubtitleStore {
   cancelGesture(): void {
     const gesture = this.gesture;
     this.gesture = null;
-    if (gesture) this.patch(gesture.key, (track) => ({ ...track, history: gesture.base }));
+    for (const saved of [gesture, gesture?.partner]) {
+      if (saved) this.patch(saved.key, (track) => ({ ...track, history: saved.base }));
+    }
     this.notice.set('');
   }
 
@@ -566,6 +622,7 @@ export class SubtitleStore {
     this.recoverable.set(null);
     this.message.set(null);
     this.notice.set('');
+    this.both.set(false);
     this.gesture = null;
     this.typing = null;
     if (status === 'ready') void this.restore(generation);
@@ -784,24 +841,40 @@ export class SubtitleStore {
     );
   }
 
-  private commit(key: string, cues: Cues): void {
+  private commit(key: string, cues: Cues, partner?: { key: string; cues: Cues } | null): void {
     this.typing = null;
     this.notice.set('');
-    this.patch(key, (track) =>
-      this.sameTimes(cues, trackCues(track))
-        ? track
-        : { ...track, history: pushHistory(track.history, cues) },
-    );
+    const changed = this.push(key, cues);
+    if (partner && this.push(partner.key, partner.cues) && changed) this.link(cues, partner.cues);
   }
 
-  private applyGesture(cues: Cues, unchanged: boolean): void {
+  /** Añade un paso al historial de la pista. Devuelve si cambia algún tiempo. */
+  private push(key: string, cues: Cues): boolean {
+    const track = this.find(key);
+    if (!track || this.sameTimes(cues, trackCues(track))) return false;
+    this.patch(key, (current) => ({ ...current, history: pushHistory(current.history, cues) }));
+    return true;
+  }
+
+  private link(a: Cues, b: Cues): void {
+    this.links.set(a, b);
+    this.links.set(b, a);
+  }
+
+  private applyGesture(cues: Cues, unchanged: boolean, partnerCues?: Cues): void {
     const gesture = this.gesture;
     if (!gesture) return;
-    const history =
-      unchanged || this.sameTimes(cues, gesture.base.present)
-        ? gesture.base
-        : pushHistory(gesture.base, cues);
-    this.patch(gesture.key, (track) => ({ ...track, history }));
+    // Siempre desde la base: sin cambios se vuelve a ella.
+    const apply = ({ key, base }: GestureTrack, next: Cues): boolean => {
+      const changed = !unchanged && !this.sameTimes(next, base.present);
+      const history = changed ? pushHistory(base, next) : base;
+      this.patch(key, (track) => ({ ...track, history }));
+      return changed;
+    };
+    const changed = apply(gesture, cues);
+    if (gesture.partner && partnerCues && apply(gesture.partner, partnerCues) && changed) {
+      this.link(cues, partnerCues);
+    }
   }
 
   private sameTimes(a: Cues, b: Cues): boolean {
@@ -819,7 +892,12 @@ export class SubtitleStore {
   private warn(cue: Cue, clamped: boolean): void {
     if (clamped) {
       this.notice.set('Se ha llegado al inicio del vídeo: no se puede adelantar más.');
-    } else if (this.scope() === 'twoPoints' && !this.moving().has(cue.id)) {
+    } else if (
+      this.scope() === 'twoPoints' &&
+      !this.moving()
+        .get(this.editing()?.key ?? '')
+        ?.has(cue.id)
+    ) {
       this.notice.set(
         'La primera frase queda fija. Elige otra más adelante para ajustar el resto.',
       );
@@ -828,12 +906,42 @@ export class SubtitleStore {
     }
   }
 
+  /** Avisa de las frases que han quedado más allá del final del vídeo; no se borra ninguna. */
+  private warnPastEnd(tracks: readonly Track[]): void {
+    const { durationMs } = this.player.state();
+    if (durationMs <= 0) return;
+    let total = 0;
+    const parts: string[] = [];
+    for (const { key, name } of tracks) {
+      const count = trackCues(this.find(key)).filter((cue) => cue.startMs > durationMs).length;
+      if (!count) continue;
+      total += count;
+      parts.push(`${count} ${count === 1 ? 'frase' : 'frases'} de ${name}`);
+    }
+    if (!total) return;
+    const verb = total === 1 ? 'empieza' : 'empiezan';
+    this.notice.set(`${list.format(parts)} ${verb} después del final del vídeo.`);
+  }
+
   private travel(step: (history: History<Cues>) => History<Cues>): void {
     const track = this.editing();
     if (!track) return;
     this.typing = null;
     this.notice.set('');
-    this.patch(track.key, (current) => ({ ...current, history: step(current.history) }));
+    const history = step(track.history);
+    if (history === track.history) return;
+    // Un paso conjunto: al deshacer manda el estado que se deja; al rehacer, el que se recupera.
+    const undoing = step === undo;
+    const linked = this.links.get(undoing ? track.history.present : history.present);
+    this.patch(track.key, (current) => ({ ...current, history }));
+    if (!linked) return;
+    // Se busca por el contenido, no por la clave: «Guardar como…» la cambia.
+    const other = this.trackList().find(
+      (item) =>
+        item.key !== track.key &&
+        (undoing ? item.history.present : item.history.future[0]) === linked,
+    );
+    if (other) this.patch(other.key, (current) => ({ ...current, history: step(current.history) }));
   }
 
   private documentOf(track: Track): SrtDocument {

@@ -1,37 +1,23 @@
 // Entrega 1 sobre la app real. Con SUBSYNC_APP=<ejecutable> prueba la versión empaquetada.
-import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { SubsyncBridge } from '../../shared/bridge';
+import { launch, VIDEO, type Harness } from './app';
 
-const VIDEO = resolve('tests/fixtures/generated/prueba.mkv');
-const packaged = process.env['SUBSYNC_APP'];
-
+let ui: Harness;
 let app: ElectronApplication;
 let page: Page;
 let temp: string;
 
-const state = () =>
-  page.evaluate(() => (window as unknown as { subsync: SubsyncBridge }).subsync.getPlayerState());
+const state = () => ui.state();
 const stats = () =>
   page.evaluate(() => (window as unknown as { subsync: SubsyncBridge }).subsync.getVideoStats());
-
-async function open(path: string): Promise<void> {
-  await app.evaluate(({ dialog }, file) => {
-    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
-  }, path);
-  await page.getByRole('button', { name: 'Abrir vídeo' }).first().click();
-}
-
-async function openReady(): Promise<void> {
-  await open(VIDEO);
-  await expect.poll(async () => (await state()).status).toBe('ready');
-  await expect.poll(async () => (await state()).positionMs).toBeGreaterThan(300);
-}
-
-const button = (name: string | RegExp) => page.getByRole('button', { name });
+const open = (path: string) => ui.open(path);
+const openReady = () => ui.openReady();
+const button = (name: string | RegExp) => ui.button(name);
 
 test.beforeAll(() => {
   if (!existsSync(VIDEO)) throw new Error('Falta el vídeo de prueba: ejecuta `npm run fixtures`');
@@ -40,11 +26,9 @@ test.beforeAll(() => {
 test.afterAll(() => rmSync(temp, { recursive: true, force: true }));
 
 test.beforeEach(async () => {
-  app = await _electron.launch(
-    packaged ? { executablePath: resolve(packaged), args: [] } : { args: ['.'] },
-  );
-  page = await app.firstWindow();
-  await expect(button('Abrir vídeo').first()).toBeVisible();
+  // Cada prueba empieza sin sesión guardada previa.
+  ui = await launch(mkdtempSync(join(temp, 'config-')));
+  ({ app, page } = ui);
 });
 test.afterEach(async () => {
   await app.close();

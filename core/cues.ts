@@ -41,17 +41,51 @@ const moveTo = (cue: Cue, startMs: number): Cue => ({
   endMs: startMs + (cue.endMs - cue.startMs),
 });
 
-export function shiftCues(
+/** Frases de la otra pista que acompañan a las de la editada (RF-37). */
+export function partnerIds(
   cues: readonly Cue[],
   id: number,
   scope: Scope,
+  partner: readonly Cue[],
+): ReadonlySet<number> {
+  const target = cues.find((cue) => cue.id === id);
+  let moved: readonly Cue[] = [];
+  if (scope === 'all') {
+    moved = partner;
+  } else if (target && scope === 'twoPoints') {
+    const anchor = firstStart(cues);
+    if (target.startMs > anchor) moved = partner.filter((cue) => cue.startMs > anchor);
+  } else if (target && partner.length) {
+    const pair = makeMatcher(partner)(target);
+    if (scope === 'following') {
+      const from = (pair ?? target).startMs;
+      moved = partner.filter((cue) => cue.startMs >= from);
+    } else if (pair) {
+      moved = [pair];
+    }
+  }
+  return new Set(moved.map((cue) => cue.id));
+}
+
+export interface JointShiftResult extends ShiftResult {
+  /** La otra pista, movida lo mismo que la editada. */
+  readonly partner: Cue[];
+}
+
+/** Desplaza a la vez la pista editada y la otra; con `partner` vacía, solo la editada. */
+export function shiftBoth(
+  cues: readonly Cue[],
+  partner: readonly Cue[],
+  id: number,
+  scope: Scope,
   deltaMs: number,
-): ShiftResult {
+): JointShiftResult {
   const moved = movedIds(cues, id, scope);
   const delta = Math.round(deltaMs);
   if (moved.size === 0 || delta === 0 || !Number.isFinite(delta)) {
-    return { cues: sortCues(cues), clamped: false };
+    return { cues: sortCues(cues), partner: sortCues(partner), clamped: false };
   }
+  const movedPartner = partnerIds(cues, id, scope, partner);
 
   let newStart: (startMs: number) => number;
   let clamped: boolean;
@@ -63,19 +97,50 @@ export function shiftCues(
     clamped = span + delta < 1;
     newStart = (startMs) => anchor + Math.round(((startMs - anchor) * newSpan) / span);
   } else {
-    // El grupo se mueve junto: si una llega a 0, ninguna avanza más (D-04).
-    const lowest = firstStart(cues.filter((cue) => moved.has(cue.id)));
+    // Los grupos se mueven juntos: si una frase llega a 0, ninguna avanza más (D-04).
+    const lowest = Math.min(
+      firstStart(cues.filter((cue) => moved.has(cue.id))),
+      firstStart(partner.filter((cue) => movedPartner.has(cue.id))),
+    );
     const applied = Math.max(delta, -lowest);
     clamped = applied !== delta;
     newStart = (startMs) => startMs + applied;
   }
 
-  return {
-    cues: sortCues(
-      cues.map((cue) => (moved.has(cue.id) ? moveTo(cue, newStart(cue.startMs)) : cue)),
-    ),
-    clamped,
-  };
+  const apply = (list: readonly Cue[], ids: ReadonlySet<number>): Cue[] =>
+    sortCues(list.map((cue) => (ids.has(cue.id) ? moveTo(cue, newStart(cue.startMs)) : cue)));
+  return { cues: apply(cues, moved), partner: apply(partner, movedPartner), clamped };
+}
+
+export function shiftCues(
+  cues: readonly Cue[],
+  id: number,
+  scope: Scope,
+  deltaMs: number,
+): ShiftResult {
+  const { cues: shifted, clamped } = shiftBoth(cues, [], id, scope, deltaMs);
+  return { cues: shifted, clamped };
+}
+
+const NTSC_FPS = 24000 / 1001;
+
+/** Cambios de velocidad habituales (RF-36): el factor es fps de origen entre fps de destino. */
+export const SPEED_CASES = [
+  { label: 'De 25 a 23,976 fps', factor: 25 / NTSC_FPS },
+  { label: 'De 23,976 a 25 fps', factor: NTSC_FPS / 25 },
+  { label: 'De 25 a 24 fps', factor: 25 / 24 },
+  { label: 'De 24 a 25 fps', factor: 24 / 25 },
+] as const;
+
+/** Multiplica inicios y finales: las duraciones se estiran o encogen con ellos. */
+export function scaleCues(cues: readonly Cue[], factor: number): Cue[] {
+  if (!Number.isFinite(factor) || factor <= 0) return sortCues(cues);
+  return sortCues(
+    cues.map((cue) => {
+      const startMs = Math.round(cue.startMs * factor);
+      return { ...cue, startMs, endMs: Math.max(startMs + 1, Math.round(cue.endMs * factor)) };
+    }),
+  );
 }
 
 /** Cambia un solo límite, ajustado para que el inicio no sea negativo y dure al menos 1 ms. */
@@ -117,7 +182,8 @@ export function activeCues(cues: readonly Cue[], ms: number): Cue[] {
   return cues.filter((cue) => cue.startMs <= ms && ms < cue.endMs);
 }
 
-export function makePairing(others: readonly Cue[]): (cue: Cue) => string {
+/** La frase de la otra pista que más se solapa con la dada. */
+export function makeMatcher(others: readonly Cue[]): (cue: Cue) => Cue | null {
   const sorted = sortCues(others);
   // Final más tardío hasta cada posición: dice cuándo dejar de buscar hacia atrás.
   const latestEnd: number[] = [];
@@ -143,6 +209,14 @@ export function makePairing(others: readonly Cue[]): (cue: Cue) => string {
         bestOverlap = overlap;
       }
     }
+    return best;
+  };
+}
+
+export function makePairing(others: readonly Cue[]): (cue: Cue) => string {
+  const match = makeMatcher(others);
+  return (cue) => {
+    const best = match(cue);
     return best ? plainText(best.text) : '';
   };
 }

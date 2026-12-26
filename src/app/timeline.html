@@ -2,7 +2,7 @@
   <div class="tools">
     <div class="group" role="group" aria-label="Qué mover">
       <span class="caption" aria-hidden="true">Mover</span>
-      @for (scope of scopes; track scope.id) {
+      @for (scope of scopes(); track scope.id) {
         <button
           type="button"
           class="btn btn-chip"
@@ -13,6 +13,16 @@
           {{ scope.label }}
         </button>
       }
+      <button
+        type="button"
+        class="btn btn-chip both"
+        title="Mueve también la otra pista visible"
+        [attr.aria-pressed]="!!subtitles.partner()"
+        [disabled]="!subtitles.pairable()"
+        (click)="toggleBoth()"
+      >
+        Las dos pistas
+      </button>
     </div>
     <div class="group" role="group" aria-label="Desplazar">
       @for (nudge of nudges; track nudge.ms) {
@@ -35,6 +45,15 @@
       (click)="subtitles.startNow()"
     >
       Empieza ahora
+    </button>
+    <button
+      type="button"
+      class="btn"
+      title="Para subtítulos hechos para un vídeo a otra velocidad"
+      [disabled]="!canConvert()"
+      (click)="speedOpen.set(true)"
+    >
+      Convertir velocidad…
     </button>
     <div class="group end">
       <button
@@ -145,3 +164,5 @@
     </div>
   </div>
 </section>
+
+<app-speed-dialog [(open)]="speedOpen" />
