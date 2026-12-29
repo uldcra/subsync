@@ -1,0 +1,46 @@
+# Firma de SubSync para Windows y macOS. Añade a electron-builder.yml solo lo que falta:
+#   npm run package -- --win --x64 --config electron-builder.firma.yml
+#   npm run package -- --mac --config electron-builder.firma.yml
+#
+# Hay que sustituir los valores en MAYÚSCULAS. Contraseñas, claves y certificados no van aquí:
+# se pasan como variables de entorno (o secretos de GitHub), indicadas en cada sistema.
+#
+# El identificador de la app (`appId`) sigue en electron-builder.yml, para que sea el mismo
+# con firma y sin ella.
+extends: ./electron-builder.yml
+
+win:
+  # Si no se puede firmar, se detiene en vez de generar un instalador sin firma.
+  forceCodeSigning: true
+
+  # Opción A: Azure Artifact Signing (antes Trusted Signing). La clave está en la nube.
+  # Variables: AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET
+  azureSignOptions:
+    # Exactamente el nombre (CN) que figura en el certificado.
+    publisherName: NOMBRE_DEL_CERTIFICADO
+    # El de la región de la cuenta, por ejemplo https://weu.codesigning.azure.net
+    endpoint: https://REGION.codesigning.azure.net
+    codeSigningAccountName: CUENTA_DE_FIRMA
+    certificateProfileName: PERFIL_DE_CERTIFICADO
+
+  # Opción B: certificado de una autoridad (DigiCert, Sectigo...). Para usarla, borrar
+  # `azureSignOptions`, que tiene prioridad, y quitar los comentarios.
+  # - En un token USB: basta el nombre, con el token conectado al equipo Windows que empaqueta.
+  # - En un archivo .pfx: borrar `certificateSubjectName` y usar las variables
+  #   WIN_CSC_LINK (ruta o contenido en base64) y WIN_CSC_KEY_PASSWORD.
+  # signtoolOptions:
+  #   certificateSubjectName: NOMBRE_DEL_CERTIFICADO
+  #   signingHashAlgorithms: [sha256]
+
+mac:
+  forceCodeSigning: true
+  # Certificado «Developer ID Application», sin ese prefijo.
+  # Variables, si no está ya en el llavero: CSC_LINK (.p12, ruta o base64) y CSC_KEY_PASSWORD
+  identity: NOMBRE (TEAM_ID)
+  # Apple lo exige para notarizar. Sin `entitlements` propios se usan los de electron-builder,
+  # que desactivan la validación de bibliotecas: así pueden cargarse las de libmpv.
+  hardenedRuntime: true
+  # Variables: APPLE_API_KEY (ruta del .p8), APPLE_API_KEY_ID y APPLE_API_ISSUER;
+  # o bien APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD y APPLE_TEAM_ID.
+  # Si faltan todas, electron-builder solo avisa y el DMG sale sin notarizar.
+  notarize: true
